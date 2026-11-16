@@ -1,0 +1,40 @@
+{
+  "day": 2,
+  "availableDepartments": ["INPATIENT", "OUTPATIENT", "URGENT", "REFERRED"],
+  "alphabet": [
+    "COUGH",
+    "FEVER",
+    "SORE_THROAT",
+    "CHEST_PAIN",
+    "FRACTURE",
+    "BURNS"
+  ],
+  "defaultResult": "OUTPATIENT",
+  "rules": [
+    {
+      "all": ["BURNS"],
+      "result": "REFERRED",
+      "note": "No burn unit at this facility."
+    },
+    {
+      "all": ["FEVER", "COUGH"],
+      "result": "INPATIENT",
+      "note": "Fever with cough needs admission for observation."
+    },
+    {
+      "all": ["CHEST_PAIN", "COUGH"],
+      "result": "INPATIENT",
+      "note": "Chest pain with cough needs admission for observation."
+    },
+    {
+      "all": ["CHEST_PAIN"],
+      "result": "URGENT",
+      "note": "Chest pain needs prompt attention today."
+    },
+    {
+      "all": ["FRACTURE"],
+      "result": "URGENT",
+      "note": "Fractures need prompt attention today."
+    }
+  ]
+}

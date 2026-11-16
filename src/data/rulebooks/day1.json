@@ -1,0 +1,13 @@
+{
+  "day": 1,
+  "availableDepartments": ["INPATIENT", "OUTPATIENT"],
+  "alphabet": ["COUGH", "FEVER", "SORE_THROAT"],
+  "defaultResult": "OUTPATIENT",
+  "rules": [
+    {
+      "all": ["FEVER", "COUGH"],
+      "result": "INPATIENT",
+      "note": "Fever with cough needs admission for observation."
+    }
+  ]
+}

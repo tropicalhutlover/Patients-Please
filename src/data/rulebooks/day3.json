@@ -1,0 +1,59 @@
+{
+  "day": 3,
+  "availableDepartments": [
+    "INPATIENT",
+    "OUTPATIENT",
+    "URGENT",
+    "EMERGENCY",
+    "QUARANTINE",
+    "REFERRED"
+  ],
+  "alphabet": [
+    "COUGH",
+    "FEVER",
+    "SORE_THROAT",
+    "CHEST_PAIN",
+    "FRACTURE",
+    "BURNS",
+    "RASH",
+    "UNCONSCIOUS"
+  ],
+  "defaultResult": "OUTPATIENT",
+  "rules": [
+    {
+      "all": ["UNCONSCIOUS"],
+      "result": "EMERGENCY",
+      "note": "Unconscious patients need immediate care."
+    },
+    {
+      "all": ["FEVER", "RASH"],
+      "result": "QUARANTINE",
+      "note": "Fever with rash may be infectious."
+    },
+    {
+      "all": ["BURNS"],
+      "result": "REFERRED",
+      "note": "No burn unit at this facility."
+    },
+    {
+      "all": ["FEVER", "COUGH"],
+      "result": "INPATIENT",
+      "note": "Fever with cough needs admission for observation."
+    },
+    {
+      "all": ["CHEST_PAIN", "COUGH"],
+      "result": "INPATIENT",
+      "note": "Chest pain with cough needs admission for observation."
+    },
+    {
+      "all": ["CHEST_PAIN"],
+      "result": "URGENT",
+      "note": "Chest pain needs prompt attention today."
+    },
+    {
+      "all": ["FRACTURE"],
+      "result": "URGENT",
+      "note": "Fractures need prompt attention today."
+    }
+  ]
+}
