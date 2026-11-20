@@ -9,15 +9,22 @@ import { CancelShiftDialog } from "../components/CancelShiftDialog.jsx";
 import { GameButton } from "../components/ui/GameButton.jsx";
 import { validatePatientDecision } from "../services/validationService.js";
 import { generatePatients } from "../engine/patientGenerator.js";
+import {
+  GameStateMachine,
+  STATES,
+  EVENTS,
+} from "../engine/gameStateMachine.js";
+import { getRunSeed } from "../lib/seed.js";
 import { getRulebook } from "../data/rulebooks/index.js";
 import { MIN_QUOTA_PER_SHIFT } from "../services/shiftService.js";
 import { PAGE_CLASS } from "../lib/theme.js";
 import { ProgressBar } from "pixel-retroui";
 
-function makePatient(day, index) {
-  const rulebook = getRulebook(day);
-  const patients = generatePatients(rulebook, `day${day}-patient-${index}`, 1);
-  return patients[0];
+// One queue per shift: a single seed, unique patient IDs, and more patients than a shift can use
+const QUEUE_SIZE = MIN_QUOTA_PER_SHIFT * 4;
+
+function createQueue(day) {
+  return generatePatients(getRulebook(day), getRunSeed(), QUEUE_SIZE);
 }
 
 function formatTime(totalSeconds) {
@@ -33,37 +40,51 @@ export function EmergencyRoom({
   onShiftComplete,
   onCancelShift,
 }) {
+  const [queue] = useState(() => createQueue(day));
   const [patientIndex, setPatientIndex] = useState(1);
-  const [patient, setPatient] = useState(() => makePatient(day, 1));
-  const [showHandbook, setShowHandbook] = useState(false);
+  const patient = queue[patientIndex - 1];
+  // Game-flow FSM: the first patient arrives as soon as the desk opens.
+  const [fsm] = useState(() => {
+    const machine = new GameStateMachine();
+    machine.send(EVENTS.NEXT_PATIENT);
+    return machine;
+  });
+  const [flowState, setFlowState] = useState(fsm.state);
   const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
   const [chosenDept, setChosenDept] = useState(null);
   const [feedback, setFeedback] = useState(null);
-  const [decisionMade, setDecisionMade] = useState(false);
   const [timeUp, setTimeUp] = useState(false);
   const [stats, setStats] = useState(() =>
-    shiftService ? shiftService.getStats() : null
+    shiftService ? shiftService.getStats() : null,
   );
   const [timeRemaining, setTimeRemaining] = useState(() =>
-    shiftService ? shiftService.getTimeRemaining() : 0
+    shiftService ? shiftService.getTimeRemaining() : 0,
   );
   const shiftEndedRef = useRef(false);
+
+  // Fire an FSM event only when it is legal right now (ignores stray double-clicks).
+  const send = (event) => {
+    if (fsm.can(event)) setFlowState(fsm.send(event));
+  };
+  const decisionMade = flowState === STATES.DECISION_MADE;
+  const showHandbook = flowState === STATES.REFERENCE_CHECK;
 
   // Start the shift timer on mount and stop it when the page unmounts.
   useEffect(() => {
     if (!shiftService) return undefined;
     const stop = shiftService.startTimer(
       (remaining) => setTimeRemaining(remaining),
-      () => setTimeUp(true)
+      () => setTimeUp(true),
     );
     return () => stop();
   }, [shiftService]);
 
   const handleStamp = (department) => {
+    if (!fsm.can(EVENTS.STAMP)) return;
+    send(EVENTS.STAMP);
     setChosenDept(department);
     const result = validatePatientDecision(patient, day, department);
     setFeedback(result);
-    setDecisionMade(true);
     if (shiftService) {
       shiftService.recordDecision(result.isCorrect);
       setStats(shiftService.getStats());
@@ -72,12 +93,11 @@ export function EmergencyRoom({
   };
 
   const loadPatient = () => {
-    const nextIndex = patientIndex + 1;
-    setPatientIndex(nextIndex);
-    setPatient(makePatient(day, nextIndex));
+    send(EVENTS.RESOLVE);
+    send(EVENTS.NEXT_PATIENT);
+    setPatientIndex(patientIndex + 1);
     setChosenDept(null);
     setFeedback(null);
-    setDecisionMade(false);
   };
 
   const handleNextPatient = () => {
@@ -95,6 +115,8 @@ export function EmergencyRoom({
   const handleViewSummary = () => {
     if (shiftEndedRef.current) return;
     shiftEndedRef.current = true;
+    send(EVENTS.RESOLVE);
+    send(EVENTS.END_SHIFT);
     if (onShiftComplete) onShiftComplete(day);
   };
 
@@ -109,7 +131,7 @@ export function EmergencyRoom({
     if (shiftService && !timeUp) {
       shiftService.resumeTimer(
         (remaining) => setTimeRemaining(remaining),
-        () => setTimeUp(true)
+        () => setTimeUp(true),
       );
     }
   };
@@ -230,7 +252,10 @@ export function EmergencyRoom({
         )}
 
         {showHandbook && (
-          <MedicalHandbook day={day} onClose={() => setShowHandbook(false)} />
+          <MedicalHandbook
+            day={day}
+            onClose={() => send(EVENTS.OPEN_DOCUMENTS)}
+          />
         )}
 
         <CancelShiftDialog

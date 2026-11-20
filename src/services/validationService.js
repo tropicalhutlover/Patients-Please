@@ -1,10 +1,8 @@
 // Validation service: integrates DFA engine and Regex validator for patient decisions.
-import { evaluatePatient } from "../engine/rulebook.js";
-import { buildDfa } from "../engine/rulebook.js";
-import { isValidPatientId } from "../engine/regex.js";
+import { evaluatePatient, buildDfa } from "../engine/rulebook.js";
 import { getRulebook } from "../data/rulebooks/index.js";
 
-let dfaCache = {};
+const dfaCache = {};
 
 export function getDfaForDay(dayNumber) {
   if (dfaCache[dayNumber]) return dfaCache[dayNumber];
@@ -16,21 +14,15 @@ export function getDfaForDay(dayNumber) {
 
 export function validatePatientDecision(patient, dayNumber, chosenDepartment) {
   const dfa = getDfaForDay(dayNumber);
-  const idValid = isValidPatientId(patient.id);
   const evaluation = evaluatePatient(patient, dfa);
-
   const correctDepartment = evaluation.department;
-  const isCorrect = chosenDepartment === correctDepartment && idValid;
-  const reason = idValid
-    ? evaluation.reason
-    : "Invalid patient ID format.";
 
   return {
-    isCorrect,
+    isCorrect: chosenDepartment === correctDepartment,
     correctDepartment,
     chosenDepartment,
-    idValid,
-    reason,
+    idValid: evaluation.idValid,
+    reason: evaluation.reason,
     evaluation,
   };
 }
