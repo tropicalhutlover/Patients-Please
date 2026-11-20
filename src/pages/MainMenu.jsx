@@ -6,7 +6,7 @@ import { GameButton } from "../components/ui/GameButton.jsx";
 import { AboutDialog } from "../components/AboutDialog.jsx";
 import { PAGE_CLASS } from "../lib/theme.js";
 
-export function MainMenu({ onPlay }) {
+export function MainMenu({ onPlay, onOpenHandbook }) {
   const [aboutOpen, setAboutOpen] = useState(false);
 
   return (
@@ -25,6 +25,13 @@ export function MainMenu({ onPlay }) {
             className="w-full px-8 py-3 text-lg font-semibold"
           >
             Play
+          </GameButton>
+          <GameButton
+            variant="surface"
+            onClick={onOpenHandbook}
+            className="w-full px-8 py-3 font-semibold"
+          >
+            Handbook
           </GameButton>
           <GameButton
             variant="surface"

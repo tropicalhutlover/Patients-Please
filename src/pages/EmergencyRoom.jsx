@@ -165,7 +165,13 @@ export function EmergencyRoom({
           </div>
           <div className="flex flex-wrap gap-3">
             <GameButton
-              onClick={() => setShowHandbook((s) => !s)}
+              onClick={() => {
+                if (showHandbook) {
+                  send(EVENTS.OPEN_DOCUMENTS);
+                } else if (fsm.can(EVENTS.OPEN_HANDBOOK)) {
+                  send(EVENTS.OPEN_HANDBOOK);
+                }
+              }}
               className="w-full sm:w-auto"
             >
               {showHandbook ? "Close Handbook" : "Open Handbook"}
