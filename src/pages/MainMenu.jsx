@@ -10,14 +10,15 @@ export function MainMenu({ onPlay }) {
   const [aboutOpen, setAboutOpen] = useState(false);
 
   return (
-    <div className={`${PAGE_CLASS} flex flex-col items-center justify-center p-4`}>
+    <div
+      className={`${PAGE_CLASS} flex flex-col items-center justify-center p-4`}
+    >
+      <h1 className="font-minecraft text-3xl sm:text-4xl font-bold mb-2">
+        Patients Please!
+      </h1>
+      <p className="mb-8 text-sm sm:text-base">Hospital triage simulation</p>
+
       <GamePanel className="w-full max-w-md p-8 sm:p-10 text-center">
-        <h1 className="font-minecraft text-3xl sm:text-4xl font-bold mb-2">
-          Patients Please!
-        </h1>
-        <p className="mb-8 text-sm sm:text-base">
-          Hospital triage simulation
-        </p>
         <div className="flex flex-col gap-4">
           <GameButton
             onClick={onPlay}

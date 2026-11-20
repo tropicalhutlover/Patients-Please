@@ -93,6 +93,16 @@
 - Add Playwright: rejected because it is not installed and adds a browser-testing layer.
 - No tests: rejected because the day-progression and resume logic are easy to get wrong and are cheap to test as pure functions.
 
+### Decision: Cancel Game reuses GameDialog; timer pause needs a new `resumeTimer()`
+
+**Rationale**: The spec clarification session (FR-018) fixed three behaviors: cancel is Emergency Room only, confirming cancel keeps saved progress (soft exit), and the shift timer pauses while the confirmation is open. The confirmation is a small `CancelShiftDialog` built on the existing `GameDialog`, so no new component library or dependency is needed; Escape maps to the non-destructive "Continue" choice because `GameDialog` already closes on Escape. The one implementation trap is the timer: `shiftService.startTimer()` always resets `timeRemaining` to 180, so resuming after a pause cannot call it. A dedicated `resumeTimer(onTick, onTimeUp)` starts the interval from the current `timeRemaining` instead.
+
+**Alternatives considered**:
+- Calling `startTimer()` to resume: rejected because it resets the shift clock to 180 seconds.
+- Adding a `paused` flag consumed by `startTimer()`: rejected because it complicates the timer contract for one caller; a separate `resumeTimer()` keeps both entry points obvious.
+- Built-in `window.confirm()`: rejected because it bypasses the themed dialog style, accessibility contract, and pause behavior.
+- Placing Cancel Game on every in-game screen: rejected by clarification (Emergency Room only).
+
 ### Decision: Accessibility and responsive behavior are part of the contract
 
 **Rationale**: The spec requires keyboard-reachable controls and no horizontal scrolling at mobile, tablet, and desktop widths. Use semantic buttons, visible focus rings, dialog roles, Escape-to-close for dialogs, and mobile-first Tailwind layouts. Do not use JavaScript viewport detection.
@@ -103,4 +113,4 @@
 
 ## Unresolved Items
 
-None. The Technical Context fields are resolved from the existing codebase, the constitution, and the feature spec. No `[NEEDS CLARIFICATION]` markers remain.
+None. The Technical Context fields are resolved from the existing codebase, the constitution, and the feature spec. No `[NEEDS CLARIFICATION]` markers remain. The cancel-game clarification (FR-018) is fully resolved: scope (Emergency Room only), progress semantics (soft exit), and timer semantics (pause/resume) are recorded as decisions above.

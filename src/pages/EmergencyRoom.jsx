@@ -6,6 +6,7 @@ import { DepartmentSelector } from "../components/DepartmentSelector.jsx";
 import { StampDecision } from "../components/StampDecision.jsx";
 import { ValidationFeedback } from "../components/ValidationFeedback.jsx";
 import { MedicalHandbook } from "../components/MedicalHandbook.jsx";
+import { CancelShiftDialog } from "../components/CancelShiftDialog.jsx";
 import { validatePatientDecision } from "../services/validationService.js";
 import { generatePatients } from "../engine/patientGenerator.js";
 import { getRulebook } from "../data/rulebooks/index.js";
@@ -25,10 +26,16 @@ function formatTime(totalSeconds) {
   return `${mins}:${String(secs).padStart(2, "0")}`;
 }
 
-export function EmergencyRoom({ day = 1, shiftService, onShiftComplete }) {
+export function EmergencyRoom({
+  day = 1,
+  shiftService,
+  onShiftComplete,
+  onCancelShift,
+}) {
   const [patientIndex, setPatientIndex] = useState(1);
   const [patient, setPatient] = useState(() => makePatient(day, 1));
   const [showHandbook, setShowHandbook] = useState(false);
+  const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
   const [chosenDept, setChosenDept] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [decisionMade, setDecisionMade] = useState(false);
@@ -78,6 +85,27 @@ export function EmergencyRoom({ day = 1, shiftService, onShiftComplete }) {
     if (onShiftComplete) onShiftComplete(day);
   };
 
+  // Cancel confirmation: pause the timer while asking (FR-018).
+  const handleOpenCancel = () => {
+    setCancelConfirmOpen(true);
+    if (shiftService) shiftService.stopTimer();
+  };
+
+  const handleContinueShift = () => {
+    setCancelConfirmOpen(false);
+    if (shiftService && !timeUp) {
+      shiftService.resumeTimer(
+        (remaining) => setTimeRemaining(remaining),
+        () => setTimeUp(true)
+      );
+    }
+  };
+
+  const handleConfirmCancel = () => {
+    setCancelConfirmOpen(false);
+    if (onCancelShift) onCancelShift();
+  };
+
   const processed = stats ? stats.patientsProcessed : 0;
   const quotaMet = stats ? stats.quotaMet : false;
   const showControls = !decisionMade && !timeUp;
@@ -93,13 +121,22 @@ export function EmergencyRoom({ day = 1, shiftService, onShiftComplete }) {
             </h1>
             <p className="text-sm">Patient {patient.id.split("-")[1]}</p>
           </div>
-          <button
-            type="button"
-            onClick={() => setShowHandbook((s) => !s)}
-            className={ACCENT_BUTTON_CLASS}
-          >
-            {showHandbook ? "Close Handbook" : "Open Handbook"}
-          </button>
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => setShowHandbook((s) => !s)}
+              className={ACCENT_BUTTON_CLASS}
+            >
+              {showHandbook ? "Close Handbook" : "Open Handbook"}
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenCancel}
+              className={ACCENT_BUTTON_CLASS}
+            >
+              Cancel Game
+            </button>
+          </div>
         </header>
 
         <div className="flex flex-wrap gap-x-6 gap-y-2 mb-6 p-3 bg-game-surface border-2 border-game-ink text-sm">
@@ -165,6 +202,12 @@ export function EmergencyRoom({ day = 1, shiftService, onShiftComplete }) {
         {showHandbook && (
           <MedicalHandbook day={day} onClose={() => setShowHandbook(false)} />
         )}
+
+        <CancelShiftDialog
+          isOpen={cancelConfirmOpen}
+          onCancel={handleConfirmCancel}
+          onContinue={handleContinueShift}
+        />
       </div>
     </div>
   );

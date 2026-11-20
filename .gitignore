@@ -152,4 +152,4 @@ vite.config.ts.timestamp-*
 AGENTS.md
 .opencode/
 .specify/
-.specs/
+specs/

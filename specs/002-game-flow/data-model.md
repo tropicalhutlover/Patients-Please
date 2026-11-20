@@ -64,8 +64,10 @@ Runtime state owned by `shiftService`; it is not persisted as a separate record.
 - Created once by `App.jsx` via `createShiftService()`.
 - Reset when a new day starts or the game restarts.
 - Timer started when the Emergency Room mounts and stopped when it unmounts.
+- Paused with `stopTimer()` while the cancel confirmation is open; resumed with `resumeTimer()` from the same remaining second if the player continues.
 - `recordDecision(isCorrect)` called after each stamp.
 - `saveShiftResult(dayNumber, score)` called when the shift ends.
+- Never saved when the player cancels: a canceled shift leaves `SavedProgress` untouched.
 
 ### Patient
 
@@ -88,11 +90,13 @@ The page-level view state owned by `App.jsx`.
 |---|---|---|---|
 | `MAIN_MENU` | Game title, Play, About | App launch; restart | Play; About |
 | `DAILY_RULES` | Day rules and active departments | Play with valid progress; Next Day | Proceed to Emergency Room |
-| `EMERGENCY_ROOM` | Patient inspection and decisions | Daily Rules Proceed | Shift end to Shift Summary |
+| `EMERGENCY_ROOM` | Patient inspection and decisions | Daily Rules Proceed | Shift end to Shift Summary; Cancel Game to confirmation |
+| Confirmation dialog | Cancel Game | Always | `MAIN_MENU`; saved progress unchanged; in-progress shift discarded |
+| Confirmation dialog | Continue or Escape | Always | `EMERGENCY_ROOM`; timer resumes; patient, decision, and stats intact |
 | `SHIFT_SUMMARY` | Completed shift stats and outcome | Emergency Room shift end | Next Day; Final Result; Game Over |
 | `GAME_OVER` | Fired or completed result and final score | Failed shift; Final Result from a final-day Shift Summary; fired/completed save on Play | Restart to Main Menu |
 
-**About** is a modal state inside `MainMenu`, not a top-level `GameView`.
+**About** is a modal state inside `MainMenu`, not a top-level `GameView`. Likewise, the **cancel confirmation** is a modal state (`cancelConfirmOpen`) inside `EmergencyRoom`, not a top-level `GameView`.
 
 ### Page transition rules
 

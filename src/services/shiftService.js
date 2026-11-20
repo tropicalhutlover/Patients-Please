@@ -15,6 +15,12 @@ export function createShiftService() {
   return {
     startTimer(onTick, onTimeUp) {
       timeRemaining = SHIFT_TIME_SECONDS;
+      return this.resumeTimer(onTick, onTimeUp);
+    },
+
+    // resumeTimer continues from the current timeRemaining (used when the
+    // cancel confirmation is dismissed and the shift must not lose time).
+    resumeTimer(onTick, onTimeUp) {
       if (timerInterval) clearInterval(timerInterval);
       timerInterval = setInterval(() => {
         timeRemaining -= 1;

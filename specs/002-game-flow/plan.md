@@ -8,7 +8,7 @@
 
 ## Summary
 
-Add a Main Menu entry screen and About dialog, make the Emergency Room the primary gameplay page, connect the full page flow from menu to day rules to Emergency Room to shift summary to end-game, and apply the four-color palette across every game screen. Reuse the existing React, Tailwind, pixel-retroui, DFA/Regex, and localStorage stack. Wire the existing shift service into the Emergency Room so decisions, timer, quota, and pass/fail data are real. No new dependencies and no backend changes.
+Add a Main Menu entry screen and About dialog, make the Emergency Room the primary gameplay page, connect the full page flow from menu to day rules to Emergency Room to shift summary to end-game, and apply the four-color palette across every game screen. Reuse the existing React, Tailwind, pixel-retroui, DFA/Regex, and localStorage stack. Wire the existing shift service into the Emergency Room so decisions, timer, quota, and pass/fail data are real. Add a Cancel Game action in the Emergency Room (FR-018) that opens a cancel-or-continue confirmation, pauses the shift timer while open, and exits to the Main Menu without touching saved progress. No new dependencies and no backend changes.
 
 ## Technical Context
 
@@ -45,6 +45,8 @@ Add a Main Menu entry screen and About dialog, make the Emergency Room the prima
 No violations require justification; Complexity Tracking is omitted.
 
 **Post-design re-check (2026-11-20)**: All gates remain PASS after Phase 1. The design adds no backend code, no new dependency, and no change to the DFA/Regex engine. The new pages and primitives stay within the existing `src/` frontend structure.
+
+**Re-check after cancel-game clarification (2026-11-20, FR-018)**: All gates remain PASS. The confirmation dialog reuses the installed `GameDialog` (no new dependency), canceling only changes view state (frontend-only), saved-progress rules keep localStorage as the single persistence layer, and the DFA/Regex engine is untouched.
 
 **Repository Layout Note**: The constitution references `apps/frontend`, but the current working tree has the Vite app at the repository root (`src/`, `index.html`, `vite.config.js`). Moving the app is unrelated to this feature and would break existing scripts; this plan uses the actual layout.
 
@@ -84,6 +86,7 @@ src/
 │   │   ├── GamePanel.jsx           # NEW shared themed surface
 │   │   └── GameDialog.jsx          # NEW shared themed modal surface
 │   ├── AboutDialog.jsx             # NEW dismissible About panel
+│   ├── CancelShiftDialog.jsx       # NEW cancel-or-continue confirmation (FR-018)
 │   ├── DailyRulesView.jsx
 │   ├── PatientDocument.jsx
 │   ├── DepartmentSelector.jsx
@@ -94,7 +97,7 @@ src/
 ├── services/
 │   ├── gameFlowService.js          # NEW pure resume/final-day/outcome helpers
 │   ├── gameFlowService.test.js     # NEW Vitest coverage for flow helpers
-│   ├── shiftService.js             # existing timer/quota/pass logic (reused)
+│   ├── shiftService.js             # existing timer/quota/pass logic (reused; + resumeTimer for pause/resume)
 │   ├── validationService.js        # existing DFA/Regex integration (unchanged)
 │   └── dailyRulesService.js        # existing rulebook lookup (unchanged)
 ├── engine/                         # existing DFA, regex, rulebook, generator (unchanged)
@@ -111,6 +114,8 @@ src/
 Main Menu --Play (valid save)--> Daily Rules --Proceed--> Emergency Room
 Main Menu --Play (fired/completed save)--> End Game
 Main Menu --About--> About dialog --Close--> Main Menu
+Emergency Room --Cancel Game--> Confirmation --Cancel Game--> Main Menu (saved progress kept)
+Confirmation --Continue or Escape--> Emergency Room (timer resumes, shift unchanged)
 Emergency Room --Shift end--> Shift Summary
 Shift Summary --Pass, not final--> Daily Rules (next day)
 Shift Summary --Pass, final--> End Game (completed)
@@ -144,6 +149,7 @@ Use the installed pixel-retroui `Button`, `Card`, and `Popup` components as the 
 - After feedback, show `Next Patient` until the 5-patient quota is met or the timer expires; then show `View Shift Summary`.
 - Show day, time remaining, patients processed, and quota in the header.
 - Keep the handbook as an overlay; no top-level handbook view is needed.
+- **Cancel Game (FR-018)**: a Cancel Game button in the header opens `CancelShiftDialog` ("Cancel the game or continue?"). While the dialog is open the timer pauses (`shiftService.stopTimer()`); **Continue** (or Escape) closes the dialog and resumes the timer from the same remaining second via a new `shiftService.resumeTimer()`; **Cancel Game** stops the timer, discards the in-progress shift, and returns to the Main Menu through `App.onCancelShift` without changing `progress`. The dialog reuses `GameDialog`, so Escape is the non-destructive option.
 
 ### Progress and outcomes
 

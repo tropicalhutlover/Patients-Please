@@ -138,6 +138,26 @@
 
 ---
 
+## Phase 7A: Cancel Game Extension - FR-018 (US2 + US5)
+
+**Goal**: The player can cancel a shift mid-game from the Emergency Room via a cancel-or-continue confirmation, with the shift timer paused while the confirmation is open and saved progress untouched on cancel.
+
+**Independent Test**: During a shift, select Cancel Game; confirm the dialog asks to cancel or continue and the timer freezes; Continue (or Escape) resumes the shift and timer; confirming cancel returns to the Main Menu with progress intact and Play restarting the same day.
+
+**Source**: `spec.md` FR-018 and Clarifications Session 2026-11-20; `plan.md`, `research.md`, `data-model.md`, `contracts/ui-contract.md`.
+
+- [X] T040 [P] [US2] Create `src/components/CancelShiftDialog.jsx` using `GameDialog` with the prompt "Cancel the game or continue?" and two explicit semantic buttons: a confirm action labeled Cancel Game (accent) and a Continue action (surface); Escape closes the dialog as the non-destructive choice per `GameDialog` behavior.
+- [X] T041 [P] [US5] Add `resumeTimer(onTick, onTimeUp)` to `src/services/shiftService.js` that starts a 1-second interval from the current `timeRemaining` without resetting it to 180, mirroring `startTimer`'s cleanup-return semantics.
+- [X] T042 [US2] Update `src/pages/EmergencyRoom.jsx` to add a Cancel Game button to the header and a `cancelConfirmOpen` state: opening the dialog calls `shiftService.stopTimer()`, Continue/Escape resumes via `shiftService.resumeTimer(...)`, and confirming cancel calls `onCancelShift()` instead of `onShiftComplete`.
+- [X] T043 [US5] Update `src/App.jsx` with a `handleCancelShift` callback that stops the shift timer, leaves `progress` untouched, and sets `view` to `VIEWS.MAIN_MENU`; pass it to `EmergencyRoom` as `onCancelShift`.
+- [X] T044 [US2] Apply palette, focus, and mobile-first responsive classes to `src/components/CancelShiftDialog.jsx` so both choices are readable and reachable at 360 px, 768 px, and 1280 px (depends on T040, same file).
+- [X] T045 [US5] Verify in `src/pages/EmergencyRoom.jsx` and `src/App.jsx` that the cancel path never calls `onShiftComplete`, `shiftService.recordDecision`, or `shiftService.saveShiftResult`, so saved progress is unchanged before and after a cancel.
+- [X] T046 [US5] Run `npm test -- --run`, `npm run lint`, and `npm run build`, then walk scenario 13 in `specs/002-game-flow/quickstart.md` end-to-end; fix any regressions in `src/`.
+
+**Checkpoint**: Cancel Game is independently testable: pause, resume, and soft-exit paths all preserve progress.
+
+---
+
 ## Phase 8: Polish & Cross-Cutting Concerns
 
 **Purpose**: Final consistency, cleanup, and validation.
@@ -161,6 +181,7 @@
 - **User Story 3 (P2)**: Depends on User Story 1 (needs the Main Menu)
 - **User Story 4 (P2)**: Depends on User Stories 1, 2, and 3 (needs the primary screens)
 - **User Story 5 (P2)**: Depends on User Stories 1 and 2 (needs the Main Menu and Emergency Room)
+- **Cancel Game (Phase 7A)**: Depends on User Stories 1, 2, and 5; runs after T034, before final validation
 - **Polish (Final Phase)**: Depends on all desired user stories being complete
 
 ### User Story Dependencies
@@ -170,6 +191,7 @@
 - **User Story 3 (P2)**: Depends on User Story 1 for the Main Menu
 - **User Story 4 (P2)**: Depends on User Stories 1-3; themes the screens they introduced
 - **User Story 5 (P2)**: Depends on User Stories 1 and 2; completes the loop
+- **Cancel Game (Phase 7A, FR-018)**: Depends on User Stories 1, 2, and 5 (Main Menu, Emergency Room, and App flow must exist); tasks T040-T046 run after T034
 
 ### Within Each User Story
 
@@ -188,6 +210,7 @@
 - User Story 4: T025 and T026 can run in parallel; T024 depends on T023; T027 depends on T024
 - User Story 5: T031, T032, and T034 touch different files and can run in parallel after T028-T030 are defined
 - Different user stories can be worked on in parallel by different team members
+- Cancel Game phase: T040 and T041 can run in parallel (different files); T042 and T043 are sequential same-file wiring; T044 follows T040 (same file); T045 and T046 run last
 
 ---
 

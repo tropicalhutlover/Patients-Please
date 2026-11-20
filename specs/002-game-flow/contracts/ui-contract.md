@@ -37,9 +37,16 @@ The game is a single-player, frontend-only hospital triage simulation. This cont
 ### Emergency Room
 
 - **Triggered**: Proceed from Daily Rules.
-- **Displays**: Current day, time remaining, patients processed, quota progress, patient document (name, age, patient ID, sex, symptoms, medical history if available), department selector, stamp action, feedback, and handbook access.
-- **Actions**: Open handbook, select department, stamp decision, next patient, view shift summary when the shift is complete.
-- **Output**: Each decision shows approved or citation feedback; the shift ends when the timer expires or the five-patient quota is met.
+- **Displays**: Current day, time remaining, patients processed, quota progress, patient document (name, age, patient ID, sex, symptoms, medical history if available), department selector, stamp action, feedback, handbook access, and a Cancel Game action.
+- **Actions**: Open handbook, select department, stamp decision, next patient, view shift summary when the shift is complete, open the cancel confirmation.
+- **Output**: Each decision shows approved or citation feedback; the shift ends when the timer expires or the five-patient quota is met; Cancel Game opens the cancel confirmation and pauses the timer.
+
+### Cancel Confirmation
+
+- **Triggered**: Cancel Game action in the Emergency Room header (while a shift is active).
+- **Displays**: The question "Cancel the game or continue?" with two explicit choices: Cancel Game and Continue.
+- **Actions**: Cancel Game (confirm), Continue, Escape (equivalent to Continue).
+- **Output**: Confirming cancel returns to the Main Menu with saved progress unchanged and the in-progress shift discarded; continuing closes the dialog and resumes the shift with the timer counting from where it paused.
 
 ### Medical Handbook
 
@@ -76,6 +83,9 @@ The game is a single-player, frontend-only hospital triage simulation. This cont
 | Stamp Decision | Stamp action | Department selected; decision not submitted | Decision is validated; feedback is shown; shift stats are recorded |
 | Next Patient | Next Patient action | Feedback shown; shift not complete | A new distinct patient is presented |
 | View Shift Summary | Summary action | Quota met or timer expired | Shift Summary is shown with the completed day's stats |
+| Open cancel confirmation | Cancel Game action | Emergency Room active; shift in progress | Confirmation dialog opens and the shift timer pauses |
+| Confirm cancel | Cancel Game choice in confirmation | Confirmation open | Main Menu shown; saved progress unchanged; in-progress shift discarded |
+| Continue | Continue choice or Escape | Confirmation open | Confirmation closes; shift and timer resume exactly where they paused |
 | Next Day | Summary action | Shift passed; not final day | Next day's Daily Rules screen is shown |
 | Final Result | Summary action | Final day passed | Completion end-game screen is shown |
 | Game Over | Summary action | Shift failed | Fired end-game screen is shown |
@@ -117,7 +127,8 @@ Rules:
 - All actions are semantic buttons or links.
 - Every interactive control is reachable by keyboard and shows a visible focus state.
 - Dialogs expose `role="dialog"` and `aria-modal="true"`, and have an accessible name.
-- Escape closes the About dialog and the Medical Handbook.
+- Escape closes the About dialog and the Medical Handbook; on the cancel confirmation, Escape acts as **Continue** so the default dismissal is never destructive.
+- The cancel confirmation exposes the same dialog semantics as other dialogs (`role="dialog"`, `aria-modal`, accessible name) and both choices are explicit buttons.
 - Feedback uses text labels, not color alone.
 - The main title is the page's primary heading.
 - Decorative icons are hidden from assistive technology; meaningful icons have accessible labels.

@@ -157,6 +157,19 @@ Repeat with a completed save and confirm the completion end-game screen appears.
 
 **Expected**: All primary controls are keyboard reachable, focus is visible, and dialogs close with Escape.
 
+### 13. Cancel game confirmation
+
+1. Start a shift and let the timer run for about 10 seconds.
+2. Select Cancel Game in the Emergency Room header.
+3. Confirm the dialog asks whether to cancel the game or continue, and note the displayed time.
+4. Wait a few seconds with the dialog open and confirm the timer does not change.
+5. Select Continue (and repeat, this time pressing Escape) and confirm the shift resumes with the same patient, decision state, stats, and a timer that keeps counting from the paused value.
+6. Open the dialog again and select Cancel Game.
+7. Confirm the Main Menu appears, then select Play and confirm the same day restarts with a fresh shift.
+8. Confirm saved progress (current day, total score) is unchanged — cancel must not fire the player or reset the game.
+
+**Expected**: Canceling is a soft exit that pauses the timer while asking, keeps saved progress, and never dead-ends the flow.
+
 ## References
 
 - Feature requirements: `specs/002-game-flow/spec.md`

@@ -58,6 +58,12 @@ export default function App() {
     [shiftService]
   );
 
+  // Cancel Game (FR-018): soft exit to the Main Menu; saved progress untouched.
+  const handleCancelShift = useCallback(() => {
+    shiftService.stopTimer();
+    setView(VIEWS.MAIN_MENU);
+  }, [shiftService]);
+
   const handleRestart = useCallback(() => {
     const reset = { ...DEFAULT_PROGRESS, completedShifts: [] };
     saveProgress(reset);
@@ -83,6 +89,7 @@ export default function App() {
             day={progress.currentDay}
             shiftService={shiftService}
             onShiftComplete={handleShiftComplete}
+            onCancelShift={handleCancelShift}
           />
         );
       case VIEWS.SHIFT_SUMMARY:

@@ -8,6 +8,14 @@
 
 **Input**: User description: "Read and analyze @docs/game_flow.md and create a plan before implementing, the spec title would be 'game-flow'"
 
+## Clarifications
+
+### Session 2026-11-20
+
+- Q: When the player confirms "cancel game" mid-shift, what should happen to their saved progress? → A: Keep progress — confirming cancel returns to the Main Menu as a soft exit; Play then resumes the same day with a fresh shift. Cancel is neither a firing nor a reset.
+- Q: On which screens should the Cancel Game button appear? → A: Emergency Room only, shown while a shift is active; other screens are unchanged.
+- Q: While the cancel-or-continue confirmation is open, should the shift timer keep counting down? → A: Pause the timer while the confirmation is open; resume it if the player chooses to continue.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Enter the game from the Main Menu (Priority: P1)
@@ -90,6 +98,7 @@ The player can move from the Main Menu through a day's briefing, play the shift 
 3. **Given** the end-of-game screen, **When** the player restarts, **Then** progress is reset and the Main Menu is shown.
 4. **Given** the player passes the final day, **When** the game ends, **Then** a completion result with the final score and a route back to the Main Menu is shown.
 5. **Given** saved progress exists, **When** the player moves between the Main Menu, About, the day's rules, the Emergency Room, and the shift result, **Then** saved progress remains unchanged.
+6. **Given** the Emergency Room is active, **When** the player selects Cancel Game and confirms cancel, **Then** the Main Menu appears with saved progress unchanged; **When** the player instead selects continue, **Then** the shift resumes with the current patient, decision state, and stats intact.
 
 ### Edge Cases
 
@@ -100,6 +109,8 @@ The player can move from the Main Menu through a day's briefing, play the shift 
 - **Very narrow screen**: The Main Menu stays centered, controls stack or wrap, and no horizontal scrolling appears.
 - **Failed shift**: The player is taken to the end-of-game screen, and restarting resets progress and returns to the Main Menu.
 - **Final day passed**: The game shows a completion result with the final score rather than a "fired" message.
+- **Cancel confirmed mid-shift**: The in-progress shift is discarded, saved progress is untouched, and returning via Play starts the current day over with a fresh shift.
+- **Cancel declined (Continue), or Escape pressed on the confirmation**: The confirmation closes, the shift resumes exactly as it was with the current patient, decision state, and stats preserved, and the paused timer resumes from where it stopped.
 
 ## Requirements *(mandatory)*
 
@@ -122,6 +133,7 @@ The player can move from the Main Menu through a day's briefing, play the shift 
 - **FR-015**: The Main Menu MUST remain centered and readable at mobile, tablet, and desktop widths.
 - **FR-016**: The Emergency Room MUST remain usable without horizontal scrolling at mobile, tablet, and desktop widths.
 - **FR-017**: Moving between the Main Menu, About, the day's rules, the Emergency Room, and the shift result MUST NOT reset or corrupt saved progress unless the player explicitly restarts.
+- **FR-018**: While a shift is active in the Emergency Room, the player MUST be able to select a Cancel Game action that asks whether to cancel the game or continue; the shift timer MUST pause while the confirmation is open; confirming cancel MUST return the player to the Main Menu while keeping saved progress intact (Play then resumes the same day with a fresh shift), and choosing continue MUST resume the current shift and timer unchanged.
 
 ### Key Entities *(include if feature involves data)*
 
