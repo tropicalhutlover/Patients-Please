@@ -1,0 +1,71 @@
+// MedicalHandbook: interactive reference for symptom criteria and patient ID format rules.
+import { GameDialog } from "./ui/GameDialog.jsx";
+import { getActiveDepartments } from "../services/dailyRulesService.js";
+
+const SYMPTOM_REFERENCE = {
+  COUGH: "Respiratory symptom - may indicate infection or irritation.",
+  FEVER: "Elevated body temperature - often indicates infection.",
+  RASH: "Skin eruption - may indicate allergic reaction or infectious disease.",
+  CHEST_PAIN: "Thoracic discomfort - may indicate cardiac or respiratory issue.",
+  FRACTURE: "Bone break - requires prompt orthopedic attention.",
+  BURNS: "Thermal or chemical injury - severity depends on depth and area.",
+  UNCONSCIOUS: "Loss of consciousness - requires immediate emergency care.",
+};
+
+const ID_FORMAT_RULE =
+  "Patient ID must match format: PAT-XXXX-AA (4 digits, 2 uppercase letters).";
+
+export function MedicalHandbook({ day, onClose }) {
+  const available = getActiveDepartments(day);
+
+  return (
+    <GameDialog
+      isOpen={true}
+      onClose={onClose}
+      title="Medical Handbook"
+    >
+      <div className="space-y-6 max-h-[70vh] overflow-y-auto pr-1">
+        <div>
+          <h3 className="text-lg font-semibold mb-3">Symptom Reference</h3>
+          <div className="space-y-2">
+            {Object.entries(SYMPTOM_REFERENCE).map(([symptom, desc]) => (
+              <div
+                key={symptom}
+                className="flex flex-col sm:flex-row sm:justify-between gap-1 p-3 bg-game-bg border border-game-ink"
+              >
+                <span className="font-mono font-bold">{symptom}</span>
+                <span className="text-sm">{desc}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <h3 className="text-lg font-semibold mb-3">Patient ID Format</h3>
+          <p className="text-sm mb-2">{ID_FORMAT_RULE}</p>
+          <div className="p-3 bg-game-bg border border-game-ink text-sm font-mono">
+            Example: PAT-1234-AB
+          </div>
+        </div>
+
+        <div>
+          <h3 className="text-lg font-semibold mb-3">
+            Active Departments (Day {day})
+          </h3>
+          <ul className="space-y-1 text-sm">
+            {available.map((dept) => (
+              <li key={dept} className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-game-accent border border-game-ink"></span>
+                {dept}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="pt-4 border-t border-game-ink text-xs">
+          Educational simulation only - not for actual medical diagnosis.
+        </div>
+      </div>
+    </GameDialog>
+  );
+}

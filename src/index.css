@@ -1,1 +1,10 @@
 @import "tailwindcss";
+@import "pixel-retroui/dist/index.css";
+@import "pixel-retroui/dist/fonts.css";
+
+@theme {
+  --color-game-bg: #ffffff;
+  --color-game-surface: #fefcd0;
+  --color-game-accent: #c381b5;
+  --color-game-ink: #000000;
+}

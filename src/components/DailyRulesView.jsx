@@ -1,0 +1,33 @@
+// DailyRulesView: displays daily triage rules and active departments.
+import { GamePanel } from "./ui/GamePanel.jsx";
+import { GameButton } from "./ui/GameButton.jsx";
+import { PAGE_CLASS } from "../lib/theme.js";
+
+export function DailyRulesView({ day, departments, onProceed }) {
+  return (
+    <div
+      className={`${PAGE_CLASS} flex flex-col items-center justify-center p-4 sm:p-6`}
+    >
+      <h1 className="text-2xl sm:text-3xl font-bold mb-6 text-center">
+        Day {day} - Triage Rules
+      </h1>
+      <GamePanel className="w-full max-w-md p-6 sm:p-8">
+        <h2 className="text-xl font-semibold mb-4">Active Departments Today</h2>
+        <ul className="space-y-3 mb-6">
+          {departments.map((dept) => (
+            <li key={dept} className="flex items-center gap-3">
+              <span className="w-2 h-2 rounded-full bg-game-accent border border-game-ink"></span>
+              <span>{dept}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="text-sm">
+          Review the rules above, then proceed to inspect your first patient.
+        </p>
+      </GamePanel>
+      <GameButton onClick={onProceed} className="mt-8 px-8 py-3 font-semibold">
+        Start First Patient
+      </GameButton>
+    </div>
+  );
+}
