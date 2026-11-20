@@ -89,19 +89,28 @@ const BAD_ID_MAKERS = [
 
 // symptoms
 
-function pickSymptoms(rulebook, rng, ruleBias) {
+// seen = symptoms already given to earlier patients in this queue; unseen ones get picked first so every symptom of the day gets its turn
+function pickSymptoms(rulebook, rng, ruleBias, seen = new Set()) {
   const { alphabet, rules } = rulebook;
   const chosen = new Set();
 
   if (rules.length > 0 && rng() < ruleBias) {
     // builds patient around one of todays rules so every outcome shows up
     for (const symptom of pick(rng, rules).all) chosen.add(symptom);
-    if (rng() < 0.3) chosen.add(pick(rng, alphabet));
+    if (rng() < 0.3) {
+      const unseen = alphabet.filter((s) => !seen.has(s));
+      chosen.add(pick(rng, unseen.length > 0 ? unseen : alphabet));
+    }
   } else {
-    const count = Math.min(pick(rng, [0, 1, 1, 2, 2, 3]), alphabet.length);
-    for (const symptom of shuffle(rng, alphabet).slice(0, count))
-      chosen.add(symptom);
+    const count = Math.min(pick(rng, [1, 1, 2, 2, 3]), alphabet.length);
+    const unseenFirst = shuffle(rng, alphabet).sort(
+      (a, b) => seen.has(a) - seen.has(b),
+    );
+    for (const symptom of unseenFirst.slice(0, count)) chosen.add(symptom);
   }
+
+  // safety net: never return a patient with no symptoms
+  if (chosen.size === 0 && alphabet.length > 0) chosen.add(pick(rng, alphabet));
 
   return shuffle(rng, [...chosen]); // order never matters to the DFA
 }
@@ -111,10 +120,11 @@ function pickSymptoms(rulebook, rng, ruleBias) {
 // one patient for the given rulebook
 // options.badIdRate: chance of a malformed ID (only used once REFERRED is unlocked)
 // options.ruleBias:  chance a patient is built around one of the day's rules
+// options.seen:      symptoms earlier patients already had (set by generatePatients)
 export function generatePatient(
   rulebook,
   rng,
-  { badIdRate = 0.2, ruleBias = 0.5 } = {},
+  { badIdRate = 0.2, ruleBias = 0.5, seen } = {},
 ) {
   const canHaveBadId = rulebook.availableDepartments.includes("REFERRED");
   const makeBad = canHaveBadId && rng() < badIdRate;
@@ -124,7 +134,7 @@ export function generatePatient(
     name: `${pick(rng, FIRST_NAMES)} ${pick(rng, LAST_NAMES)}`,
     age: int(rng, 0, 95),
     sex: pick(rng, ["M", "F"]),
-    symptoms: pickSymptoms(rulebook, rng, ruleBias),
+    symptoms: pickSymptoms(rulebook, rng, ruleBias, seen),
   };
 }
 
@@ -136,11 +146,26 @@ export function generatePatients(rulebook, seed, count, options = {}) {
   const rng = createRng(`${seed}:day${rulebook.day}`);
   const usedIds = new Set();
   const patients = [];
+  const symptomKey = (patient) => [...patient.symptoms].sort().join("+");
+  const seenSymptoms = new Set();
+  let attempts = 0;
 
   while (patients.length < count) {
-    const patient = generatePatient(rulebook, rng, options);
+    if (++attempts > count * 1000 + 1000) {
+      throw new Error(
+        "Could not generate enough varied patients for this rulebook",
+      );
+    }
+    const patient = generatePatient(rulebook, rng, {
+      ...options,
+      seen: seenSymptoms,
+    });
     if (usedIds.has(patient.id)) continue;
+    // never the same symptoms as the previous patient
+    const previous = patients[patients.length - 1];
+    if (previous && symptomKey(previous) === symptomKey(patient)) continue;
     usedIds.add(patient.id);
+    patient.symptoms.forEach((symptom) => seenSymptoms.add(symptom));
     patients.push(patient);
   }
   return patients;
