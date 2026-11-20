@@ -1,12 +1,18 @@
-// MedicalHandbook: interactive reference for symptom criteria and patient ID format rules.
+// MedicalHandbook: interactive reference for symptom criteria, today's rules, and patient ID format.
 import { GameDialog } from "./ui/GameDialog.jsx";
-import { getActiveDepartments } from "../services/dailyRulesService.js";
+import { RulesList } from "./RulesList.jsx";
+import {
+  getActiveDepartments,
+  getDayRules,
+} from "../services/dailyRulesService.js";
 
 const SYMPTOM_REFERENCE = {
   COUGH: "Respiratory symptom - may indicate infection or irritation.",
   FEVER: "Elevated body temperature - often indicates infection.",
+  SORE_THROAT: "Throat pain or irritation - usually mild.",
   RASH: "Skin eruption - may indicate allergic reaction or infectious disease.",
-  CHEST_PAIN: "Thoracic discomfort - may indicate cardiac or respiratory issue.",
+  CHEST_PAIN:
+    "Thoracic discomfort - may indicate cardiac or respiratory issue.",
   FRACTURE: "Bone break - requires prompt orthopedic attention.",
   BURNS: "Thermal or chemical injury - severity depends on depth and area.",
   UNCONSCIOUS: "Loss of consciousness - requires immediate emergency care.",
@@ -17,24 +23,30 @@ const ID_FORMAT_RULE =
 
 export function MedicalHandbook({ day, onClose }) {
   const available = getActiveDepartments(day);
+  const info = getDayRules(day);
 
   return (
-    <GameDialog
-      isOpen={true}
-      onClose={onClose}
-      title="Medical Handbook"
-    >
+    <GameDialog isOpen={true} onClose={onClose} title="Medical Handbook">
       <div className="space-y-6 max-h-[70vh] overflow-y-auto pr-1">
+        <div>
+          <h3 className="text-lg font-semibold mb-3">
+            Triage Rules (Day {day})
+          </h3>
+          <RulesList info={info} />
+        </div>
+
         <div>
           <h3 className="text-lg font-semibold mb-3">Symptom Reference</h3>
           <div className="space-y-2">
-            {Object.entries(SYMPTOM_REFERENCE).map(([symptom, desc]) => (
+            {info.alphabet.map((symptom) => (
               <div
                 key={symptom}
                 className="flex flex-col sm:flex-row sm:justify-between gap-1 p-3 bg-game-bg border border-game-ink"
               >
                 <span className="font-mono font-bold">{symptom}</span>
-                <span className="text-sm">{desc}</span>
+                <span className="text-sm">
+                  {SYMPTOM_REFERENCE[symptom] ?? "No reference entry."}
+                </span>
               </div>
             ))}
           </div>

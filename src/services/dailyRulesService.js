@@ -14,3 +14,14 @@ export function getDayInfo(dayNumber) {
     defaultResult: rulebook.defaultResult,
   };
 }
+
+// everything the player needs to read about todays rules (shown in the daily rules screen and the medical handbook)
+export function getDayRules(dayNumber) {
+  const rulebook = getRulebook(dayNumber);
+  return {
+    alphabet: rulebook.alphabet,
+    rules: rulebook.rules,
+    defaultResult: rulebook.defaultResult,
+    invalidIdIsReferred: rulebook.availableDepartments.includes("REFERRED"),
+  };
+}

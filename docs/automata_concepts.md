@@ -4,11 +4,17 @@
 
 ## Five Tuple Application
 
-**Σ (alphabet)** = {COUGH, FEVER, RASH, CHEST_PAIN, FRACTURE, BURNS, UNCONSCIOUS}. Each symptom is one input symbol.
-**Q** = every subset of Σ, plus a DEAD trap state. That is 2⁷ + 1 = 129 states. A state means “the set of symptoms seen so far”.
+Each day has its own DFA, built from that day's rulebook (`src/data/rulebooks/dayN.json`) by the same code. For a day with symptom alphabet Σ:
+
+**Σ (alphabet)** = the symptoms in that day's rulebook. Each symptom is one input symbol. The full set across all days is {COUGH, FEVER, SORE_THROAT, CHEST_PAIN, FRACTURE, BURNS, RASH, UNCONSCIOUS}.
+**Q** = every subset of Σ, plus a DEAD trap state. That is 2^|Σ| + 1 states. A state means “the set of symptoms seen so far”.
 **q₀** = the empty set (START).
 **δ(S, a)** = S ∪ {a}. Any symbol outside Σ goes to DEAD, and DEAD loops to itself.
-**F** is split into six classes, one per department. A state belongs to the first department whose rule matches its symptom set, and DEAD belongs to REFERRED.
+**F** is split into classes, one per department unlocked that day. A state belongs to the first department whose rule matches its symptom set (rules are checked top to bottom), and DEAD belongs to REFERRED.
+
+Because δ only ever adds to a set, the order of symptoms never matters, and repeating a symptom changes nothing.
+
+A malformed patient ID (checked by the regex `^PAT-[0-9]{4}-[A-Z]{2}$`) is treated as a rejected document: from Day 2, once REFERRED is unlocked, the correct answer for such a patient is REFERRED.
 
 ---
 
@@ -16,9 +22,17 @@
 
 No. of day cycles.
 
+| Day | Departments unlocked    | Symptoms in Σ                 | \|Σ\| | States (2^\|Σ\| + 1) |
+| --- | ----------------------- | ----------------------------- | ----- | -------------------- |
+| 1   | inpatient, outpatient   | COUGH, FEVER, SORE_THROAT     | 3     | 9                    |
+| 2   | + urgent, referred      | + CHEST_PAIN, FRACTURE, BURNS | 6     | 65                   |
+| 3   | + emergency, quarantine | + RASH, UNCONSCIOUS           | 8     | 257                  |
+
 **Day 1:** inpatient and outpatient choices only
-**Day 2:** addd urgent and referred
+**Day 2:** add urgent and referred
 **Day 3:** add emergency and quarantine
+
+Each symptom is introduced on the same day as the department it belongs to, so a later day never contradicts an earlier one: for any symptom set that Day N can read, Day N+1 gives the same department. This property is checked by the “Monotonic rulebooks” test in `src/engine/rulebook.test.js`.
 
 ---
 
@@ -54,7 +68,7 @@ No. of day cycles.
 
 - **Handbook Reference:** The player opens the interactive Medical Handbook to cross-reference patient symptoms, valid diagnostic criteria, and standardized ID rules.
 
-- **Department Assignment:** The player determines the appropriate action (Accept or Reject) and selects a target department (e.g., Emergency, Priority Care, General Consultation, Outpatient).
+- **Department Assignment:** The player determines the appropriate action (Accept or Reject) and selects a target department (e.g., Inpatient, Outpatient, Urgent, Emergency, Quarantine and Referred).
 
 - **Automata Validation (DFA Check):** The system validates the player's decision by executing regex checks on the patient ID and applying DFA state-transition rules against the medical handbook logic.
 
