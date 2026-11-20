@@ -1,0 +1,147 @@
+// seeded patient generator
+
+const FIRST_NAMES = [
+  "Dean",
+  "Percy",
+  "Jose",
+  "Leon",
+  "Sam",
+  "Bjorn",
+  "Risa",
+  "May",
+  "Miguel",
+  "Grace",
+  "Paolo",
+  "Sean",
+  "Thomas",
+  "Clara",
+  "Justin",
+  "Chris",
+];
+const LAST_NAMES = [
+  "Santos",
+  "Reyes",
+  "Ng",
+  "Bautista",
+  "Garcia",
+  "Mendoza",
+  "Roxas",
+  "Ramirez",
+  "Aquino",
+  "Flores",
+  "Rodriquez",
+  "dela Cruz",
+];
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+// seeded random numbers
+
+function hashSeed(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+// returns a function that gives numbers in [0, 1), repeatable
+export function createRng(seed) {
+  let a = typeof seed === "number" ? seed >>> 0 : hashSeed(String(seed));
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const int = (rng, min, max) => min + Math.floor(rng() * (max - min + 1));
+const pick = (rng, list) => list[Math.floor(rng() * list.length)];
+
+function shuffle(rng, list) {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+const digits = (rng, n) =>
+  Array.from({ length: n }, () => int(rng, 0, 9)).join("");
+const letters = (rng, n) =>
+  Array.from({ length: n }, () => pick(rng, [...LETTERS])).join("");
+
+// IDs
+
+const validId = (rng) => `PAT-${digits(rng, 4)}-${letters(rng, 2)}`;
+
+// these should FAIL the patient ID regex (tests check this)
+const BAD_ID_MAKERS = [
+  (rng) => `PAT-${digits(rng, 3)}-${letters(rng, 2)}`, // too few digits
+  (rng) => `PAT-${digits(rng, 5)}-${letters(rng, 2)}`, // too many digits
+  (rng) => `PAT-${digits(rng, 4)}-${letters(rng, 2).toLowerCase()}`, // lowercase suffix
+  (rng) => `PAT${digits(rng, 4)}${letters(rng, 2)}`, // missing hyphens
+  (rng) => `PT-${digits(rng, 4)}-${letters(rng, 2)}`, // wrong prefix
+  (rng) => `PAT-${digits(rng, 4)}-${letters(rng, 3)}`, // three letters
+];
+
+// symptoms
+
+function pickSymptoms(rulebook, rng, ruleBias) {
+  const { alphabet, rules } = rulebook;
+  const chosen = new Set();
+
+  if (rules.length > 0 && rng() < ruleBias) {
+    // builds patient around one of todays rules so every outcome shows up
+    for (const symptom of pick(rng, rules).all) chosen.add(symptom);
+    if (rng() < 0.3) chosen.add(pick(rng, alphabet));
+  } else {
+    const count = Math.min(pick(rng, [0, 1, 1, 2, 2, 3]), alphabet.length);
+    for (const symptom of shuffle(rng, alphabet).slice(0, count))
+      chosen.add(symptom);
+  }
+
+  return shuffle(rng, [...chosen]); // order never matters to the DFA
+}
+
+// patients
+
+// one patient for the given rulebook
+// options.badIdRate: chance of a malformed ID (only used once REFERRED is unlocked)
+// options.ruleBias:  chance a patient is built around one of the day's rules
+export function generatePatient(
+  rulebook,
+  rng,
+  { badIdRate = 0.2, ruleBias = 0.5 } = {},
+) {
+  const canHaveBadId = rulebook.availableDepartments.includes("REFERRED");
+  const makeBad = canHaveBadId && rng() < badIdRate;
+
+  return {
+    id: makeBad ? pick(rng, BAD_ID_MAKERS)(rng) : validId(rng),
+    name: `${pick(rng, FIRST_NAMES)} ${pick(rng, LAST_NAMES)}`,
+    age: int(rng, 0, 95),
+    sex: pick(rng, ["M", "F"]),
+    symptoms: pickSymptoms(rulebook, rng, ruleBias),
+  };
+}
+
+// a batch of patients for one day, with unique IDs.
+export function generatePatients(rulebook, seed, count, options = {}) {
+  if (!Number.isInteger(count) || count < 0) {
+    throw new Error(`count must be a non-negative integer, got ${count}`);
+  }
+  const rng = createRng(`${seed}:day${rulebook.day}`);
+  const usedIds = new Set();
+  const patients = [];
+
+  while (patients.length < count) {
+    const patient = generatePatient(rulebook, rng, options);
+    if (usedIds.has(patient.id)) continue;
+    usedIds.add(patient.id);
+    patients.push(patient);
+  }
+  return patients;
+}
