@@ -11,7 +11,7 @@ const DEPT_LABELS = {
   REFERRED: "Referred",
 };
 
-export function DepartmentSelector({ day, selected, onSelect }) {
+export function DepartmentSelector({ day, selected, onSelect, correctDept }) {
   const available = getActiveDepartments(day);
 
   return (
@@ -23,9 +23,12 @@ export function DepartmentSelector({ day, selected, onSelect }) {
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         {available.map((dept) => {
           const isSelected = selected === dept;
-          const colorClass = isSelected
-            ? "bg-game-accent text-game-ink"
-            : "bg-game-surface text-game-ink hover:brightness-95";
+          const isCorrect = correctDept === dept;
+          const colorClass = isCorrect
+            ? "bg-emerald-100 border-emerald-700 text-emerald-900"
+            : isSelected
+              ? "bg-game-accent text-game-ink"
+              : "bg-game-surface text-game-ink hover:brightness-95";
 
           return (
             <button

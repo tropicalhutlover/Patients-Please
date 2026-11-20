@@ -4,9 +4,9 @@ import { useState, useEffect, useRef } from "react";
 import { PatientDocument } from "../components/PatientDocument.jsx";
 import { DepartmentSelector } from "../components/DepartmentSelector.jsx";
 import { StampDecision } from "../components/StampDecision.jsx";
-import { ValidationFeedback } from "../components/ValidationFeedback.jsx";
 import { MedicalHandbook } from "../components/MedicalHandbook.jsx";
 import { CancelShiftDialog } from "../components/CancelShiftDialog.jsx";
+import { GameButton } from "../components/ui/GameButton.jsx";
 import { validatePatientDecision } from "../services/validationService.js";
 import { generatePatients } from "../engine/patientGenerator.js";
 import {
@@ -17,7 +17,8 @@ import {
 import { getRunSeed } from "../lib/seed.js";
 import { getRulebook } from "../data/rulebooks/index.js";
 import { MIN_QUOTA_PER_SHIFT } from "../services/shiftService.js";
-import { PAGE_CLASS, ACCENT_BUTTON_CLASS } from "../lib/theme.js";
+import { PAGE_CLASS } from "../lib/theme.js";
+import { ProgressBar } from "pixel-retroui";
 
 // One queue per shift: a single seed, unique patient IDs, and more patients than a shift can use
 const QUEUE_SIZE = MIN_QUOTA_PER_SHIFT * 4;
@@ -87,6 +88,7 @@ export function EmergencyRoom({
     if (shiftService) {
       shiftService.recordDecision(result.isCorrect);
       setStats(shiftService.getStats());
+      shiftService.stopTimer();
     }
   };
 
@@ -96,6 +98,17 @@ export function EmergencyRoom({
     setPatientIndex(patientIndex + 1);
     setChosenDept(null);
     setFeedback(null);
+  };
+
+  const handleNextPatient = () => {
+    setFeedback(null);
+    loadPatient();
+    if (shiftService && !timeUp) {
+      shiftService.resumeTimer(
+        (remaining) => setTimeRemaining(remaining),
+        () => setTimeUp(true)
+      );
+    }
   };
 
   // The shift summary must open exactly once per shift.
@@ -133,6 +146,13 @@ export function EmergencyRoom({
   const showControls = !decisionMade && !timeUp;
   const summaryReady = timeUp || (decisionMade && quotaMet);
 
+  // Shift progress as a percentage of time remaining (100% at start, 0% at end).
+  const SHIFT_TOTAL_SECONDS = 180;
+  const shiftProgress =
+    timeRemaining > 0
+      ? Math.round((timeRemaining / SHIFT_TOTAL_SECONDS) * 100)
+      : 0;
+
   return (
     <div className={`${PAGE_CLASS} p-4 sm:p-6`}>
       <div className="max-w-4xl mx-auto">
@@ -144,25 +164,18 @@ export function EmergencyRoom({
             <p className="text-sm">Patient {patient.id.split("-")[1]}</p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() =>
-                send(
-                  showHandbook ? EVENTS.OPEN_DOCUMENTS : EVENTS.OPEN_HANDBOOK,
-                )
-              }
-              disabled={!showHandbook && !fsm.can(EVENTS.OPEN_HANDBOOK)}
-              className={ACCENT_BUTTON_CLASS}
+            <GameButton
+              onClick={() => setShowHandbook((s) => !s)}
+              className="w-full sm:w-auto"
             >
               {showHandbook ? "Close Handbook" : "Open Handbook"}
-            </button>
-            <button
-              type="button"
+            </GameButton>
+            <GameButton
               onClick={handleOpenCancel}
-              className={ACCENT_BUTTON_CLASS}
+              className="w-full sm:w-auto"
             >
               Cancel Game
-            </button>
+            </GameButton>
           </div>
         </header>
 
@@ -180,6 +193,20 @@ export function EmergencyRoom({
           </span>
         </div>
 
+        <div className="mb-6 p-3 bg-game-surface border-2 border-game-ink">
+          <div className="flex justify-between text-sm mb-1">
+            <span className="font-semibold">Shift Time Remaining</span>
+            <span className="font-semibold">{shiftProgress}%</span>
+          </div>
+          <ProgressBar
+            size="md"
+            color="pink"
+            borderColor="black"
+            className="w-full"
+            progress={shiftProgress}
+          />
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
           <PatientDocument patient={patient} />
           <div className="space-y-6">
@@ -188,41 +215,39 @@ export function EmergencyRoom({
                 day={day}
                 selected={chosenDept}
                 onSelect={setChosenDept}
+                correctDept={feedback?.correctDepartment}
               />
             )}
-            {showControls && (
+            {!timeUp && (
               <StampDecision
                 selected={chosenDept}
                 onStamp={handleStamp}
                 disabled={!chosenDept}
+                feedback={feedback}
               />
             )}
           </div>
         </div>
 
-        {feedback && (
+        {feedback && !summaryReady && (
           <div className="mt-6">
-            <ValidationFeedback feedback={feedback} patient={patient} />
+            <GameButton
+              onClick={handleNextPatient}
+              className="w-full sm:w-auto"
+            >
+              Next Patient
+            </GameButton>
           </div>
         )}
 
         {summaryReady && (
           <div className="mt-6">
-            <button
-              type="button"
+            <GameButton
               onClick={handleViewSummary}
-              className={ACCENT_BUTTON_CLASS}
+              className="w-full sm:w-auto"
             >
               View Shift Summary
-            </button>
-          </div>
-        )}
-
-        {!summaryReady && decisionMade && (
-          <div className="mt-6">
-            <button onClick={loadPatient} className={ACCENT_BUTTON_CLASS}>
-              Next Patient
-            </button>
+            </GameButton>
           </div>
         )}
 
