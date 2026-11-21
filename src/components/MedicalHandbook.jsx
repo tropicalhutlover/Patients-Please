@@ -1,6 +1,7 @@
 // MedicalHandbook: interactive reference for symptom criteria, today's rules, and patient ID format.
 import { GameDialog } from "./ui/GameDialog.jsx";
 import { RulesList } from "./RulesList.jsx";
+import { PolicyMemo } from "./PolicyMemo.jsx";
 import {
   getActiveDepartments,
   getDayRules,
@@ -28,6 +29,7 @@ export function MedicalHandbook({ day, onClose }) {
   return (
     <GameDialog isOpen={true} onClose={onClose} title="Medical Handbook">
       <div className="space-y-6 max-h-[70vh] overflow-y-auto pr-1">
+        <PolicyMemo changes={info.policyChanges} />
         <div>
           <h3 className="text-lg font-semibold mb-3">
             Triage Rules (Day {day})

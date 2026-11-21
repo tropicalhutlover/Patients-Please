@@ -1,15 +1,7 @@
-// DepartmentSelector: lets the player choose a target department for the patient.
-// Only departments active for the current day are available.
+// DepartmentSelector: lets the player choose a target department for the patient
+// Only departments active for the current day are available
 import { getActiveDepartments } from "../services/dailyRulesService.js";
-
-const DEPT_LABELS = {
-  INPATIENT: "Inpatient",
-  OUTPATIENT: "Outpatient",
-  URGENT: "Urgent Care",
-  EMERGENCY: "Emergency",
-  QUARANTINE: "Quarantine",
-  REFERRED: "Referred",
-};
+import { DEPT_LABELS } from "../lib/departments.js";
 
 export function DepartmentSelector({ day, selected, onSelect, correctDept }) {
   const available = getActiveDepartments(day);

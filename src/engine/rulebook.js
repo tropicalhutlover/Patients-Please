@@ -13,11 +13,15 @@ export const DEPARTMENTS = [
 export const START_STATE = "START";
 export const DEAD_STATE = "DEAD";
 
+const sameSymptoms = (a, b) =>
+  a.length === b.length && a.every((symptom) => b.includes(symptom));
+
 function validateRulebook({
   alphabet,
   rules,
   defaultResult,
   availableDepartments,
+  policyChanges = [],
 }) {
   if (
     !Array.isArray(availableDepartments) ||
@@ -43,6 +47,15 @@ function validateRulebook({
         throw new Error(`Rule uses unknown symptom: ${token}`);
     }
   }
+  // an announced policy change must match a real rule, so the memo never lies
+  for (const change of policyChanges) {
+    const rule = rules.find((r) => sameSymptoms(r.all, change.all));
+    if (!rule || rule.result !== change.now) {
+      throw new Error(
+        `Policy change for ${change.all.join("+")} does not match any rule`,
+      );
+    }
+  }
 }
 
 /**
@@ -66,6 +79,7 @@ export function buildDfa(rulebook) {
   const transitions = {};
   const outputs = {};
   const notes = {};
+  const ruleIndexByState = {}; // which rule decided each state (-1 = none)
 
   for (let mask = 0; mask < 1 << n; mask++) {
     const name = nameOf(mask);
@@ -77,7 +91,9 @@ export function buildDfa(rulebook) {
       transitions[name][symbol] = nameOf(mask | (1 << i));
     });
 
-    const rule = rules.find((r) => r.all.every((t) => seen.has(t)));
+    const ruleIndex = rules.findIndex((r) => r.all.every((t) => seen.has(t)));
+    const rule = rules[ruleIndex];
+    ruleIndexByState[name] = ruleIndex;
     outputs[name] = rule ? rule.result : defaultResult;
     notes[name] = rule ? rule.note : "No special symptoms: routine visit.";
   }
@@ -101,6 +117,7 @@ export function buildDfa(rulebook) {
     notes,
   });
   dfa.available = rulebook.availableDepartments;
+  dfa.ruleIndexByState = ruleIndexByState; // lets feedback point at the rule
   return dfa;
 }
 
@@ -120,8 +137,12 @@ export function evaluatePatient(patient, dfa) {
       finalState: result.finalState,
       trace: result.trace,
       idValid,
+      rejectedById: true,
+      ruleIndex: null,
     };
   }
+
+  const ruleIndex = dfa.ruleIndexByState?.[result.finalState];
 
   return {
     department: result.output,
@@ -129,5 +150,8 @@ export function evaluatePatient(patient, dfa) {
     finalState: result.finalState,
     trace: result.trace,
     idValid,
+    rejectedById: false,
+    // 0-based index of the rule that decided; null = default result (no rule)
+    ruleIndex: ruleIndex >= 0 ? ruleIndex : null,
   };
 }

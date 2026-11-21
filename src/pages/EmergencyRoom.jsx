@@ -1,5 +1,5 @@
-// EmergencyRoom: primary gameplay page for patient inspection and decisions.
-// Owns the current patient, decision state, handbook overlay, and shift timer display.
+// EmergencyRoom: primary gameplay page for patient inspection and decisions
+// Owns the current patient, decision state, handbook overlay, and shift timer display
 import { useState, useEffect, useRef } from "react";
 import { PatientDocument } from "../components/PatientDocument.jsx";
 import { DepartmentSelector } from "../components/DepartmentSelector.jsx";
@@ -106,7 +106,7 @@ export function EmergencyRoom({
     if (shiftService && !timeUp) {
       shiftService.resumeTimer(
         (remaining) => setTimeRemaining(remaining),
-        () => setTimeUp(true)
+        () => setTimeUp(true),
       );
     }
   };
@@ -176,10 +176,7 @@ export function EmergencyRoom({
             >
               {showHandbook ? "Close Handbook" : "Open Handbook"}
             </GameButton>
-            <GameButton
-              onClick={handleOpenCancel}
-              className="w-full sm:w-auto"
-            >
+            <GameButton onClick={handleOpenCancel} className="w-full sm:w-auto">
               Cancel Game
             </GameButton>
           </div>
@@ -221,7 +218,6 @@ export function EmergencyRoom({
                 day={day}
                 selected={chosenDept}
                 onSelect={setChosenDept}
-                correctDept={feedback?.correctDepartment}
               />
             )}
             {!timeUp && (

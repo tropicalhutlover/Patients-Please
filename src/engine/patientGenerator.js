@@ -1,4 +1,5 @@
 // seeded patient generator
+import { isValidPatientId } from "./regex.js";
 
 const FIRST_NAMES = [
   "Dean",
@@ -138,6 +139,20 @@ export function generatePatient(
   };
 }
 
+// where in the queue (first four patients) each announced policy change gets
+// tested, so the player always meets today's new rule early in the shift
+function policySlots(rulebook, rng, count) {
+  const slots = new Map();
+  const range = Math.min(count, 4);
+  for (const change of rulebook.policyChanges ?? []) {
+    if (slots.size >= range) break;
+    let slot = Math.floor(rng() * range);
+    while (slots.has(slot)) slot = (slot + 1) % range;
+    slots.set(slot, change);
+  }
+  return slots;
+}
+
 // a batch of patients for one day, with unique IDs.
 export function generatePatients(rulebook, seed, count, options = {}) {
   if (!Number.isInteger(count) || count < 0) {
@@ -148,6 +163,7 @@ export function generatePatients(rulebook, seed, count, options = {}) {
   const patients = [];
   const symptomKey = (patient) => [...patient.symptoms].sort().join("+");
   const seenSymptoms = new Set();
+  const slots = policySlots(rulebook, rng, count);
   let attempts = 0;
 
   while (patients.length < count) {
@@ -156,13 +172,35 @@ export function generatePatients(rulebook, seed, count, options = {}) {
         "Could not generate enough varied patients for this rulebook",
       );
     }
-    const patient = generatePatient(rulebook, rng, {
+    const previous = patients[patients.length - 1];
+    let patient = generatePatient(rulebook, rng, {
       ...options,
       seen: seenSymptoms,
     });
+    // policy-change patient: exactly the changed combination and a valid ID
+    const change = slots.get(patients.length);
+    if (change) {
+      if (
+        previous &&
+        symptomKey(previous) === symptomKey({ symptoms: change.all })
+      ) {
+        if (!isValidPatientId(previous.id)) {
+          let id;
+          do id = validId(rng);
+          while (usedIds.has(id));
+          previous.id = id;
+          usedIds.add(id);
+        }
+      } else {
+        patient = {
+          ...patient,
+          id: validId(rng),
+          symptoms: shuffle(rng, [...change.all]),
+        };
+      }
+    }
     if (usedIds.has(patient.id)) continue;
     // never the same symptoms as the previous patient
-    const previous = patients[patients.length - 1];
     if (previous && symptomKey(previous) === symptomKey(patient)) continue;
     usedIds.add(patient.id);
     patient.symptoms.forEach((symptom) => seenSymptoms.add(symptom));

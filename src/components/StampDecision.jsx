@@ -1,5 +1,5 @@
-// StampDecision: the player confirms their department assignment with a stamp action.
-// After a decision is stamped, shows APPROVED or CITATION ISSUED instead of the button.
+// StampDecision: the player confirms their department assignment with a stamp action
+// After a decision is stamped, shows APPROVED or CITATION ISSUED instead of the button
 import { GameButton } from "./ui/GameButton.jsx";
 
 export function StampDecision({ selected, onStamp, disabled, feedback }) {
@@ -15,16 +15,14 @@ export function StampDecision({ selected, onStamp, disabled, feedback }) {
 
       {feedback ? (
         <>
-          <div className={`text-2xl font-bold mb-4 ${isCorrect ? "text-emerald-900" : "text-rose-900"}`}>
+          <div
+            className={`text-2xl font-bold mb-4 ${isCorrect ? "text-emerald-900" : "text-rose-900"}`}
+          >
             {isCorrect ? "APPROVED" : "CITATION ISSUED"}
           </div>
-          <p className="text-sm mb-4">{feedback.reason}</p>
-          {!isCorrect && (
-            <div className="text-xs mb-4">
-              Correct department:{" "}
-              <span className="font-semibold">{feedback.correctDepartment}</span>
-            </div>
-          )}
+          <p className="text-sm mb-4">
+            {isCorrect ? feedback.reason : feedback.hint}
+          </p>
         </>
       ) : (
         <GameButton

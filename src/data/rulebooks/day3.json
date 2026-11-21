@@ -37,8 +37,8 @@
     },
     {
       "all": ["FEVER", "COUGH"],
-      "result": "INPATIENT",
-      "note": "Fever with cough needs admission for observation."
+      "result": "QUARANTINE",
+      "note": "Outbreak protocol: fever with cough must be isolated."
     },
     {
       "all": ["SORE_THROAT", "FEVER"],
@@ -59,6 +59,13 @@
       "all": ["FRACTURE"],
       "result": "URGENT",
       "note": "Fractures need prompt attention today."
+    }
+  ],
+  "policyChanges": [
+    {
+      "all": ["FEVER", "COUGH"],
+      "now": "QUARANTINE",
+      "memo": "A respiratory outbreak has been reported in the city. Isolate every patient with fever and cough until further notice."
     }
   ]
 }

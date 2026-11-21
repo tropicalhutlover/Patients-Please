@@ -1,6 +1,13 @@
-// RulesList: the day's special symptom combinations, in priority order.
+// RulesList: the day's special symptom combinations, in priority order
+// Each rule is numbered, because feedback refers to rules by number ("Rule 3")
 // The department is deliberately NOT shown: the player works it out from the note and the handbook
+const symptomKey = (symptoms) => [...symptoms].sort().join("+");
+
 export function RulesList({ info }) {
+  const changedToday = new Set(
+    (info.policyChanges ?? []).map((change) => symptomKey(change.all)),
+  );
+
   return (
     <div className="space-y-3">
       <p className="text-sm">
@@ -15,13 +22,21 @@ export function RulesList({ info }) {
         </p>
       )}
       <ol className="space-y-2">
-        {info.rules.map((rule) => (
+        {info.rules.map((rule, index) => (
           <li
             key={`${rule.all.join("+")}-${rule.result}`}
             className="p-3 bg-game-bg border border-game-ink"
           >
-            <div className="font-mono font-bold text-sm">
-              {rule.all.join(" + ")}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="text-sm font-semibold">Rule {index + 1}</span>
+              <span className="font-mono font-bold text-sm">
+                {rule.all.join(" + ")}
+              </span>
+              {changedToday.has(symptomKey(rule.all)) && (
+                <span className="px-1 text-xs border border-game-ink bg-game-accent">
+                  Changed today
+                </span>
+              )}
             </div>
             <div className="text-xs mt-1">{rule.note}</div>
           </li>

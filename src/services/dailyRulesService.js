@@ -23,5 +23,7 @@ export function getDayRules(dayNumber) {
     rules: rulebook.rules,
     defaultResult: rulebook.defaultResult,
     invalidIdIsReferred: rulebook.availableDepartments.includes("REFERRED"),
+    // rules announced as changed today (shown as a memo + marked in the rule list)
+    policyChanges: rulebook.policyChanges ?? [],
   };
 }

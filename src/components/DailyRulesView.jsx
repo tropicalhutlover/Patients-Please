@@ -1,7 +1,8 @@
-// DailyRulesView: displays daily triage rules and active departments.
+// DailyRulesView: displays daily triage rules and active departments
 import { GamePanel } from "./ui/GamePanel.jsx";
 import { GameButton } from "./ui/GameButton.jsx";
 import { RulesList } from "./RulesList.jsx";
+import { PolicyMemo } from "./PolicyMemo.jsx";
 import { PAGE_CLASS } from "../lib/theme.js";
 
 export function DailyRulesView({ day, departments, rules, onProceed }) {
@@ -13,6 +14,11 @@ export function DailyRulesView({ day, departments, rules, onProceed }) {
         Day {day} - Triage Rules
       </h1>
       <GamePanel className="w-full max-w-lg p-6 sm:p-8">
+        {rules?.policyChanges?.length > 0 && (
+          <div className="mb-6">
+            <PolicyMemo changes={rules.policyChanges} />
+          </div>
+        )}
         <h2 className="text-xl font-semibold mb-4">Active Departments Today</h2>
         <ul className="space-y-3 mb-6">
           {departments.map((dept) => (

@@ -115,7 +115,7 @@ describe("ID rules", () => {
 
   test("every malformed ID kind really fails the regex", () => {
     // badIdRate 1 forces a malformed ID for every patient
-    for (const p of generatePatients(day3, "bad-kinds", 300, {
+    for (const p of generatePatients(day2, "bad-kinds", 300, {
       badIdRate: 1,
     })) {
       expect(isValidPatientId(p.id), p.id).toBe(false);

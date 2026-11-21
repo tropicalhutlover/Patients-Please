@@ -32,7 +32,7 @@ No. of day cycles.
 **Day 2:** add urgent and referred
 **Day 3:** add emergency and quarantine
 
-Each symptom is introduced on the same day as the department it belongs to, so a later day never contradicts an earlier one: for any symptom set that Day N can read, Day N+1 gives the same department. This property is checked by the “Monotonic rulebooks” test in `src/engine/rulebook.test.js`.
+Each symptom is introduced on the same day as the department it belongs to, so Day 2 never contradicts Day 1: for any symptom set that Day 1 can read, Day 2 gives the same department. Day 3 keeps this too, with one deliberate, announced exception: a policy change (a respiratory outbreak) sends FEVER + COUGH to QUARANTINE instead of INPATIENT, which changes the answer for 8 of the 64 symptom sets Day 2 can read, all of them containing FEVER and COUGH. Each rulebook lists its announced changes in `policyChanges`, the game shows them to the player as a memo, and the “Monotonic rulebooks” test in `src/engine/rulebook.test.js` fails if any other difference appears.
 
 ---
 

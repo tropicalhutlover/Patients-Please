@@ -67,18 +67,26 @@ describe("Difficulty progression", () => {
   });
 });
 
-describe("Monotonic rulebooks (later days never contradict earlier days)", () => {
+describe("Monotonic rulebooks (later days never contradict earlier days, except announced policy changes)", () => {
   test.each([
-    ["Day 1 -> Day 2", dfa1, dfa2],
-    ["Day 2 -> Day 3", dfa2, dfa3],
-  ])("%s", (_label, earlier, later) => {
+    ["Day 1 -> Day 2", dfa1, dfa2, RULEBOOKS[1]],
+    ["Day 2 -> Day 3", dfa2, dfa3, RULEBOOKS[2]],
+  ])("%s", (_label, earlier, later, laterRulebook) => {
+    const changes = laterRulebook.policyChanges ?? [];
     for (const state of earlier.states) {
       if (state === DEAD_STATE) continue;
       const symptoms = symptomsOf(state);
+      const before = dept(earlier, symptoms);
+      const after = dept(later, symptoms);
+      if (after === before) continue;
+      // the only allowed difference is a change announced in the later rulebook
+      const announced = changes.some(
+        (c) => c.now === after && c.all.every((s) => symptoms.includes(s)),
+      );
       expect(
-        dept(later, symptoms),
-        `symptoms: ${symptoms.join("+") || "none"}`,
-      ).toBe(dept(earlier, symptoms));
+        announced,
+        `${symptoms.join("+") || "none"}: ${before} -> ${after} was not announced`,
+      ).toBe(true);
     }
   });
 });
@@ -116,7 +124,8 @@ describe("Day 3 decisions (all six)", () => {
     [[], "OUTPATIENT"],
     [["RASH"], "OUTPATIENT"],
     [["FRACTURE"], "URGENT"],
-    [["FEVER", "COUGH"], "INPATIENT"],
+    [["FEVER", "COUGH"], "QUARANTINE"], // announced policy change (Day 3 memo)
+    [["FEVER", "COUGH", "CHEST_PAIN"], "QUARANTINE"],
     [["FEVER", "RASH"], "QUARANTINE"],
     [["FEVER", "RASH", "COUGH"], "QUARANTINE"], // quarantine outranks inpatient
     [["BURNS"], "REFERRED"],
