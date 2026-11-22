@@ -6,7 +6,7 @@
 
 Each day has its own DFA, built from that day's rulebook (`src/data/rulebooks/dayN.json`) by the same code. For a day with symptom alphabet Σ:
 
-**Σ (alphabet)** = the symptoms in that day's rulebook. Each symptom is one input symbol. The full set across all days is {COUGH, FEVER, SORE_THROAT, CHEST_PAIN, FRACTURE, BURNS, RASH, UNCONSCIOUS}.
+**Σ (alphabet)** = the symptoms in that day's rulebook. Each symptom is one input symbol. The full set across all days is {COUGH, FEVER, SORE_THROAT, CHEST_PAIN, FRACTURE, BURNS, RASH, UNCONSCIOUS, HEADACHE, VOMITING, BREATHLESSNESS}.
 **Q** = every subset of Σ, plus a DEAD trap state. That is 2^|Σ| + 1 states. A state means “the set of symptoms seen so far”.
 **q₀** = the empty set (START).
 **δ(S, a)** = S ∪ {a}. Any symbol outside Σ goes to DEAD, and DEAD loops to itself.
@@ -20,19 +20,23 @@ A malformed patient ID (checked by the regex `^PAT-[0-9]{4}-[A-Z]{2}$`) is treat
 
 ## Number of Days
 
-No. of day cycles.
+Five day cycles. Each day has a quota of patients to process, and a shift passes with at least 70% correct answers (3 of 4, 4 of 5, 5 of 7).
 
-| Day | Departments unlocked    | Symptoms in Σ                 | \|Σ\| | States (2^\|Σ\| + 1) |
-| --- | ----------------------- | ----------------------------- | ----- | -------------------- |
-| 1   | inpatient, outpatient   | COUGH, FEVER, SORE_THROAT     | 3     | 9                    |
-| 2   | + urgent, referred      | + CHEST_PAIN, FRACTURE, BURNS | 6     | 65                   |
-| 3   | + emergency, quarantine | + RASH, UNCONSCIOUS           | 8     | 257                  |
+| Day | Patients | Departments unlocked    | Symptoms in Σ                        | \|Σ\| | States (2^\|Σ\| + 1) | Policy changes in effect      |
+| --- | -------- | ----------------------- | ------------------------------------ | ----- | -------------------- | ----------------------------- |
+| 1   | 4        | inpatient, outpatient   | COUGH, FEVER, SORE_THROAT            | 3     | 9                    | none                          |
+| 2   | 5        | + urgent, referred      | + CHEST_PAIN, FRACTURE, BURNS        | 6     | 65                   | 1                             |
+| 3   | 5        | + emergency, quarantine | + RASH, UNCONSCIOUS                  | 8     | 257                  | 2                             |
+| 4   | 7        | (same six)              | + HEADACHE, VOMITING, BREATHLESSNESS | 11    | 2049                 | 2 (kept from Days 2 and 3)    |
+| 5   | 7        | (same six)              | (same as Day 4)                      | 11    | 2049                 | 3 new; the 2 older ones ended |
 
-**Day 1:** inpatient and outpatient choices only
-**Day 2:** add urgent and referred
-**Day 3:** add emergency and quarantine
+**Day 1:** inpatient and outpatient choices only. Four scripted patients in random order: fever + cough, sore throat + fever, one single symptom, and one combination that is not in the rulebook.
+**Day 2:** add urgent and referred, and invalid patient IDs begin. First policy change: FEVER + COUGH goes to urgent instead of inpatient.
+**Day 3:** add emergency and quarantine. The Day 2 change stays, and CHEST_PAIN + COUGH now goes to quarantine instead of inpatient.
+**Day 4:** new symptoms and new combinations, including 3-symptom combinations. Both policies stay.
+**Day 5:** both older policies end (FEVER + COUGH and CHEST_PAIN + COUGH go back to inpatient). Three new changes: BREATHLESSNESS + FEVER + COUGH → emergency, VOMITING + FEVER → quarantine, FRACTURE → inpatient.
 
-Each symptom is introduced on the same day as the department it belongs to, so Day 2 never contradicts Day 1: for any symptom set that Day 1 can read, Day 2 gives the same department. Day 3 keeps this too, with one deliberate, announced exception: a policy change (a respiratory outbreak) sends FEVER + COUGH to QUARANTINE instead of INPATIENT, which changes the answer for 8 of the 64 symptom sets Day 2 can read, all of them containing FEVER and COUGH. Each rulebook lists its announced changes in `policyChanges`, the game shows them to the player as a memo, and the “Monotonic rulebooks” test in `src/engine/rulebook.test.js` fails if any other difference appears.
+Each symptom is introduced on the same day as the department it belongs to. Apart from announced policy changes, a later day never contradicts an earlier one: for every symptom set Day N can read, Day N+1 gives the same department. A policy change is listed in the rulebook's `policyChanges`, shown to the player as a memo, and tested by a guaranteed patient in every shift; a policy that ends is listed in `policyLifted`. Between consecutive days the number of symptom sets whose department changes is 2 (Day 1 to 2), 4 (Day 2 to 3), 0 (Day 3 to 4) and 170 (Day 4 to 5). The “Monotonic rulebooks” test in `src/engine/rulebook.test.js` fails if any difference is not explained by a policy.
 
 ---
 

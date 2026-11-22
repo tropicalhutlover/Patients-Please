@@ -14,9 +14,13 @@ export function DailyRulesView({ day, departments, rules, onProceed }) {
         Day {day} - Triage Rules
       </h1>
       <GamePanel className="w-full max-w-lg p-6 sm:p-8">
-        {rules?.policyChanges?.length > 0 && (
+        {(rules?.policyChanges?.length > 0 ||
+          rules?.policyLifted?.length > 0) && (
           <div className="mb-6">
-            <PolicyMemo changes={rules.policyChanges} />
+            <PolicyMemo
+              changes={rules.policyChanges}
+              lifted={rules.policyLifted}
+            />
           </div>
         )}
         <h2 className="text-xl font-semibold mb-4">Active Departments Today</h2>

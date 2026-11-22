@@ -17,6 +17,9 @@ const SYMPTOM_REFERENCE = {
   FRACTURE: "Bone break - requires prompt orthopedic attention.",
   BURNS: "Thermal or chemical injury - severity depends on depth and area.",
   UNCONSCIOUS: "Loss of consciousness - requires immediate emergency care.",
+  HEADACHE: "Pain in the head - usually mild on its own.",
+  VOMITING: "Forceful emptying of the stomach - can lead to dehydration.",
+  BREATHLESSNESS: "Difficulty breathing - needs prompt assessment.",
 };
 
 const ID_FORMAT_RULE =
@@ -29,7 +32,7 @@ export function MedicalHandbook({ day, onClose }) {
   return (
     <GameDialog isOpen={true} onClose={onClose} title="Medical Handbook">
       <div className="space-y-6 max-h-[70vh] overflow-y-auto pr-1">
-        <PolicyMemo changes={info.policyChanges} />
+        <PolicyMemo changes={info.policyChanges} lifted={info.policyLifted} />
         <div>
           <h3 className="text-lg font-semibold mb-3">
             Triage Rules (Day {day})

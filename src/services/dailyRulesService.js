@@ -25,5 +25,7 @@ export function getDayRules(dayNumber) {
     invalidIdIsReferred: rulebook.availableDepartments.includes("REFERRED"),
     // rules announced as changed today (shown as a memo + marked in the rule list)
     policyChanges: rulebook.policyChanges ?? [],
+    // policies that ended today: the rule is back to normal
+    policyLifted: rulebook.policyLifted ?? [],
   };
 }

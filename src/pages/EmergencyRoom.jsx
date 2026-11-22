@@ -16,15 +16,13 @@ import {
 } from "../engine/gameStateMachine.js";
 import { getRunSeed } from "../lib/seed.js";
 import { getRulebook } from "../data/rulebooks/index.js";
-import { MIN_QUOTA_PER_SHIFT } from "../services/shiftService.js";
 import { PAGE_CLASS } from "../lib/theme.js";
 import { ProgressBar } from "pixel-retroui";
 
 // One queue per shift: a single seed, unique patient IDs, and more patients than a shift can use
-const QUEUE_SIZE = MIN_QUOTA_PER_SHIFT * 4;
-
 function createQueue(day) {
-  return generatePatients(getRulebook(day), getRunSeed(), QUEUE_SIZE);
+  const rulebook = getRulebook(day);
+  return generatePatients(rulebook, getRunSeed(), rulebook.quota * 4);
 }
 
 function formatTime(totalSeconds) {
@@ -141,6 +139,7 @@ export function EmergencyRoom({
     if (onCancelShift) onCancelShift();
   };
 
+  const quota = getRulebook(day).quota;
   const processed = stats ? stats.patientsProcessed : 0;
   const quotaMet = stats ? stats.quotaMet : false;
   const showControls = !decisionMade && !timeUp;
@@ -191,8 +190,7 @@ export function EmergencyRoom({
             <span className="font-semibold">Processed:</span> {processed}
           </span>
           <span>
-            <span className="font-semibold">Quota:</span> {processed} /{" "}
-            {MIN_QUOTA_PER_SHIFT}
+            <span className="font-semibold">Quota:</span> {processed} / {quota}
           </span>
         </div>
 

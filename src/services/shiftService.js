@@ -2,7 +2,7 @@
 import { saveProgress, loadProgress } from "../lib/storage.js";
 
 const SHIFT_TIME_SECONDS = 180;
-const MIN_QUOTA_PER_SHIFT = 5;
+const MIN_QUOTA_PER_SHIFT = 5; // default; each day's rulebook sets its own quota
 const ACCURACY_THRESHOLD = 70;
 
 export function createShiftService() {
@@ -11,6 +11,7 @@ export function createShiftService() {
   let citationCount = 0;
   let timeRemaining = SHIFT_TIME_SECONDS;
   let timerInterval = null;
+  let quota = MIN_QUOTA_PER_SHIFT;
 
   return {
     startTimer(onTick, onTimeUp) {
@@ -63,7 +64,7 @@ export function createShiftService() {
     },
 
     getQuotaMet() {
-      return patientsProcessed >= MIN_QUOTA_PER_SHIFT;
+      return patientsProcessed >= quota;
     },
 
     getPassed() {
@@ -81,7 +82,13 @@ export function createShiftService() {
       };
     },
 
-    reset() {
+    getQuota() {
+      return quota;
+    },
+
+    // newQuota comes from the day's rulebook (patients to process this shift)
+    reset(newQuota = MIN_QUOTA_PER_SHIFT) {
+      quota = newQuota;
       patientsProcessed = 0;
       correctCount = 0;
       citationCount = 0;

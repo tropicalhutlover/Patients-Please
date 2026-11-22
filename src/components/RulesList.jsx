@@ -1,11 +1,14 @@
-// RulesList: the day's special symptom combinations, in priority order
-// Each rule is numbered, because feedback refers to rules by number ("Rule 3")
+// RulesList: the day's special symptom combinations, in priority order.
+// Each rule is numbered, because feedback refers to rules by number ("Rule 3").
 // The department is deliberately NOT shown: the player works it out from the note and the handbook
 const symptomKey = (symptoms) => [...symptoms].sort().join("+");
 
 export function RulesList({ info }) {
-  const changedToday = new Set(
+  const changed = new Set(
     (info.policyChanges ?? []).map((change) => symptomKey(change.all)),
+  );
+  const lifted = new Set(
+    (info.policyLifted ?? []).map((policy) => symptomKey(policy.all)),
   );
 
   return (
@@ -32,9 +35,14 @@ export function RulesList({ info }) {
               <span className="font-mono font-bold text-sm">
                 {rule.all.join(" + ")}
               </span>
-              {changedToday.has(symptomKey(rule.all)) && (
+              {changed.has(symptomKey(rule.all)) && (
                 <span className="px-1 text-xs border border-game-ink bg-game-accent">
-                  Changed today
+                  Policy change
+                </span>
+              )}
+              {lifted.has(symptomKey(rule.all)) && (
+                <span className="px-1 text-xs border border-game-ink bg-game-surface">
+                  Back to standard
                 </span>
               )}
             </div>

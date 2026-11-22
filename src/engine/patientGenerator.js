@@ -139,21 +139,32 @@ export function generatePatient(
   };
 }
 
-// where in the queue (first four patients) each announced policy change gets
-// tested, so the player always meets today's new rule early in the shift
-function policySlots(rulebook, rng, count) {
-  const slots = new Map();
-  const range = Math.min(count, 4);
-  for (const change of rulebook.policyChanges ?? []) {
-    if (slots.size >= range) break;
-    let slot = Math.floor(rng() * range);
-    while (slots.has(slot)) slot = (slot + 1) % range;
-    slots.set(slot, change);
-  }
-  return slots;
+// patients that must show up early in the queue, in a random order:
+//  - scripted patients (Day 1 tutorial), one random option each
+//  - one patient per active policy change, so the new rule is always tested
+//  - one patient per ended policy, so going back to normal is tested too
+// returns Map(queue position -> symptoms)
+function forcedPatients(rulebook, rng, count) {
+  const entries = [
+    ...(rulebook.scriptedPatients ?? []).map((scripted) => scripted.options),
+    ...(rulebook.policyChanges ?? []).map((change) => [change.all]),
+    ...(rulebook.policyLifted ?? []).map((lifted) => [lifted.all]),
+  ];
+  const forced = new Map();
+  const range = Math.min(count, Math.max(4, entries.length));
+  if (range === 0 || entries.length === 0) return forced;
+
+  const positions = shuffle(
+    rng,
+    Array.from({ length: range }, (_, i) => i),
+  );
+  entries.slice(0, range).forEach((options, i) => {
+    forced.set(positions[i], shuffle(rng, [...pick(rng, options)]));
+  });
+  return forced;
 }
 
-// a batch of patients for one day, with unique IDs.
+// a batch of patients for one day with unique IDs
 export function generatePatients(rulebook, seed, count, options = {}) {
   if (!Number.isInteger(count) || count < 0) {
     throw new Error(`count must be a non-negative integer, got ${count}`);
@@ -163,7 +174,7 @@ export function generatePatients(rulebook, seed, count, options = {}) {
   const patients = [];
   const symptomKey = (patient) => [...patient.symptoms].sort().join("+");
   const seenSymptoms = new Set();
-  const slots = policySlots(rulebook, rng, count);
+  const forced = forcedPatients(rulebook, rng, count);
   let attempts = 0;
 
   while (patients.length < count) {
@@ -177,13 +188,16 @@ export function generatePatients(rulebook, seed, count, options = {}) {
       ...options,
       seen: seenSymptoms,
     });
-    // policy-change patient: exactly the changed combination and a valid ID
-    const change = slots.get(patients.length);
-    if (change) {
+    // forced patient: exactly the wanted symptoms and a valid ID, so the
+    // answer depends only on the rule being tested
+    const wanted = forced.get(patients.length);
+    if (wanted) {
       if (
         previous &&
-        symptomKey(previous) === symptomKey({ symptoms: change.all })
+        symptomKey(previous) === symptomKey({ symptoms: wanted })
       ) {
+        // the previous patient already has these symptoms: just make sure its
+        // ID is valid, otherwise a bad ID would hide the rule being tested
         if (!isValidPatientId(previous.id)) {
           let id;
           do id = validId(rng);
@@ -192,11 +206,7 @@ export function generatePatients(rulebook, seed, count, options = {}) {
           usedIds.add(id);
         }
       } else {
-        patient = {
-          ...patient,
-          id: validId(rng),
-          symptoms: shuffle(rng, [...change.all]),
-        };
+        patient = { ...patient, id: validId(rng), symptoms: wanted };
       }
     }
     if (usedIds.has(patient.id)) continue;

@@ -21,8 +21,16 @@ function validateRulebook({
   rules,
   defaultResult,
   availableDepartments,
+  quota,
+  scriptedPatients = [],
   policyChanges = [],
+  policyLifted = [],
 }) {
+  if (!Number.isInteger(quota) || quota < 1) {
+    throw new Error(
+      "Rulebook needs a quota (patients per shift) of at least 1",
+    );
+  }
   if (
     !Array.isArray(availableDepartments) ||
     availableDepartments.length === 0
@@ -47,13 +55,33 @@ function validateRulebook({
         throw new Error(`Rule uses unknown symptom: ${token}`);
     }
   }
-  // an announced policy change must match a real rule, so the memo never lies
+  // an announced policy change must match a real rule
   for (const change of policyChanges) {
     const rule = rules.find((r) => sameSymptoms(r.all, change.all));
     if (!rule || rule.result !== change.now) {
       throw new Error(
         `Policy change for ${change.all.join("+")} does not match any rule`,
       );
+    }
+  }
+  // a policy that ended must still be a real rule (its back to normal)
+  for (const lifted of policyLifted) {
+    if (!rules.some((r) => sameSymptoms(r.all, lifted.all))) {
+      throw new Error(
+        `Lifted policy ${lifted.all.join("+")} does not match any rule`,
+      );
+    }
+  }
+  // scripted patients: every option must only use symptoms of the day
+  for (const scripted of scriptedPatients) {
+    if (!Array.isArray(scripted.options) || scripted.options.length === 0) {
+      throw new Error("A scripted patient needs a non-empty options list");
+    }
+    for (const option of scripted.options) {
+      for (const symptom of option) {
+        if (!alphabet.includes(symptom))
+          throw new Error(`Scripted patient uses unknown symptom: ${symptom}`);
+      }
     }
   }
 }
@@ -98,7 +126,7 @@ export function buildDfa(rulebook) {
     notes[name] = rule ? rule.note : "No special symptoms: routine visit.";
   }
 
-  // trap state for symptoms the rulebook has never heard of.
+  // trap state for symptoms the rulebook has never heard of
   states.push(DEAD_STATE);
   transitions[DEAD_STATE] = Object.fromEntries(
     alphabet.map((s) => [s, DEAD_STATE]),

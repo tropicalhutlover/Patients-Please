@@ -8,6 +8,7 @@ import { ShiftSummary } from "./components/ShiftSummary.jsx";
 import { GameOver } from "./pages/GameOver.jsx";
 import { loadProgress, saveProgress, DEFAULT_PROGRESS } from "./lib/storage.js";
 import { createShiftService } from "./services/shiftService.js";
+import { getRulebook } from "./data/rulebooks/index.js";
 import { canResume, getEndGameOutcome } from "./services/gameFlowService.js";
 
 const VIEWS = {
@@ -28,7 +29,7 @@ export default function App() {
 
   const startDay = useCallback(
     (dayNumber) => {
-      shiftService.reset();
+      shiftService.reset(getRulebook(dayNumber).quota);
       setProgress((prev) => {
         const updated = { ...prev, currentDay: dayNumber };
         saveProgress(updated);
@@ -36,7 +37,7 @@ export default function App() {
       });
       setView(VIEWS.DAILY_RULES);
     },
-    [shiftService]
+    [shiftService],
   );
 
   const handlePlay = useCallback(() => {
@@ -57,7 +58,7 @@ export default function App() {
       setLastShift({ day: dayNumber, stats });
       setView(VIEWS.SHIFT_SUMMARY);
     },
-    [shiftService]
+    [shiftService],
   );
 
   // Cancel Game (FR-018): soft exit to the Main Menu; saved progress untouched.
