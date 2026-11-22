@@ -1,0 +1,131 @@
+{
+  "day": 4,
+  "quota": 7,
+  "availableDepartments": [
+    "INPATIENT",
+    "OUTPATIENT",
+    "URGENT",
+    "EMERGENCY",
+    "QUARANTINE",
+    "REFERRED"
+  ],
+  "alphabet": [
+    "COUGH",
+    "FEVER",
+    "SORE_THROAT",
+    "CHEST_PAIN",
+    "FRACTURE",
+    "BURNS",
+    "RASH",
+    "UNCONSCIOUS",
+    "HEADACHE",
+    "VOMITING",
+    "BREATHLESSNESS"
+  ],
+  "defaultResult": "OUTPATIENT",
+  "rules": [
+    {
+      "all": ["HEADACHE", "FEVER", "RASH"],
+      "result": "EMERGENCY",
+      "note": "Headache with fever and rash may be meningitis and needs immediate care."
+    },
+    {
+      "all": ["CHEST_PAIN", "BREATHLESSNESS"],
+      "result": "EMERGENCY",
+      "note": "Chest pain with breathlessness may be a heart attack and needs immediate care."
+    },
+    {
+      "all": ["UNCONSCIOUS"],
+      "result": "EMERGENCY",
+      "note": "Unconscious patients need immediate care."
+    },
+    {
+      "all": ["BREATHLESSNESS", "FEVER", "COUGH"],
+      "result": "QUARANTINE",
+      "note": "Breathlessness with fever and cough may be a severe respiratory infection and must be isolated."
+    },
+    {
+      "all": ["FEVER", "RASH"],
+      "result": "QUARANTINE",
+      "note": "Fever with rash may be infectious."
+    },
+    {
+      "all": ["BURNS"],
+      "result": "REFERRED",
+      "note": "No burn unit at this facility."
+    },
+    {
+      "all": ["FEVER", "COUGH"],
+      "result": "URGENT",
+      "note": "Flu-season protocol: fever with cough needs prompt attention today."
+    },
+    {
+      "all": ["VOMITING", "FEVER"],
+      "result": "INPATIENT",
+      "note": "Vomiting with fever risks dehydration and needs admission for observation."
+    },
+    {
+      "all": ["SORE_THROAT", "FEVER"],
+      "result": "INPATIENT",
+      "note": "Sore throat with fever may be a severe infection and needs admission for observation."
+    },
+    {
+      "all": ["CHEST_PAIN", "COUGH"],
+      "result": "QUARANTINE",
+      "note": "Outbreak protocol: chest pain with cough must be isolated."
+    },
+    {
+      "all": ["HEADACHE", "VOMITING"],
+      "result": "URGENT",
+      "note": "Headache with vomiting needs prompt attention today."
+    },
+    {
+      "all": ["CHEST_PAIN"],
+      "result": "URGENT",
+      "note": "Chest pain needs prompt attention today."
+    },
+    {
+      "all": ["FRACTURE", "HEADACHE"],
+      "result": "INPATIENT",
+      "note": "A fracture with headache may be a head injury and needs admission for observation."
+    },
+    {
+      "all": ["FRACTURE"],
+      "result": "URGENT",
+      "note": "Fractures need prompt attention today."
+    },
+    {
+      "all": ["BREATHLESSNESS"],
+      "result": "URGENT",
+      "note": "Difficulty breathing needs prompt attention today."
+    }
+  ],
+  "scriptedPatients": [
+    {
+      "options": [
+        ["HEADACHE", "FEVER", "RASH"],
+        ["BREATHLESSNESS", "FEVER", "COUGH"]
+      ]
+    },
+    {
+      "options": [
+        ["CHEST_PAIN", "BREATHLESSNESS"],
+        ["VOMITING", "FEVER"],
+        ["HEADACHE", "VOMITING"],
+        ["FRACTURE", "HEADACHE"]
+      ]
+    }
+  ],
+  "policyChanges": [
+    {
+      "all": ["FEVER", "COUGH"],
+      "now": "URGENT",
+      "memo": "Flu season has started. Patients with fever and cough should now be seen the same day instead of being admitted."
+    },
+    {
+      "all": ["CHEST_PAIN", "COUGH"],
+      "now": "QUARANTINE",
+      "memo": "A cluster of pneumonia-like cases has been reported. Isolate every patient with chest pain and a cough until further notice."
+    }
+  ]
+}

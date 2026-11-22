@@ -1,5 +1,6 @@
 {
   "day": 1,
+  "quota": 4,
   "availableDepartments": ["INPATIENT", "OUTPATIENT"],
   "alphabet": ["COUGH", "FEVER", "SORE_THROAT"],
   "defaultResult": "OUTPATIENT",
@@ -14,5 +15,11 @@
       "result": "INPATIENT",
       "note": "Sore throat with fever may be a severe infection and needs admission for observation."
     }
+  ],
+  "scriptedPatients": [
+    { "options": [["FEVER", "COUGH"]] },
+    { "options": [["SORE_THROAT", "FEVER"]] },
+    { "options": [["COUGH"], ["FEVER"], ["SORE_THROAT"]] },
+    { "options": [["COUGH", "SORE_THROAT"]] }
   ]
 }

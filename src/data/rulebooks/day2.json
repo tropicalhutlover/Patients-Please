@@ -1,5 +1,6 @@
 {
   "day": 2,
+  "quota": 5,
   "availableDepartments": ["INPATIENT", "OUTPATIENT", "URGENT", "REFERRED"],
   "alphabet": [
     "COUGH",
@@ -18,8 +19,8 @@
     },
     {
       "all": ["FEVER", "COUGH"],
-      "result": "INPATIENT",
-      "note": "Fever with cough needs admission for observation."
+      "result": "URGENT",
+      "note": "Flu-season protocol: fever with cough needs prompt attention today."
     },
     {
       "all": ["SORE_THROAT", "FEVER"],
@@ -40,6 +41,13 @@
       "all": ["FRACTURE"],
       "result": "URGENT",
       "note": "Fractures need prompt attention today."
+    }
+  ],
+  "policyChanges": [
+    {
+      "all": ["FEVER", "COUGH"],
+      "now": "URGENT",
+      "memo": "Flu season has started. Patients with fever and cough should now be seen the same day instead of being admitted."
     }
   ]
 }
