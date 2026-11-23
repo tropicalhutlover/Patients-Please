@@ -22,7 +22,8 @@ import { ProgressBar } from "pixel-retroui";
 // One queue per shift: a single seed, unique patient IDs, and more patients than a shift can use
 function createQueue(day) {
   const rulebook = getRulebook(day);
-  return generatePatients(rulebook, getRunSeed(), rulebook.quota * 4);
+  // the quota ends the shift; one spare patient keeps the desk from ever running out
+  return generatePatients(rulebook, getRunSeed(), rulebook.quota + 1);
 }
 
 function formatTime(totalSeconds) {
@@ -64,8 +65,13 @@ export function EmergencyRoom({
   const send = (event) => {
     if (fsm.can(event)) setFlowState(fsm.send(event));
   };
-  const decisionMade = flowState === STATES.DECISION_MADE;
-  const showHandbook = flowState === STATES.REFERENCE_CHECK;
+  // the handbook can be open before a decision (REFERENCE_CHECK) and after it
+  // (DECISION_REVIEW), so the player can check the feedback against the rules
+  const decisionMade =
+    flowState === STATES.DECISION_MADE || flowState === STATES.DECISION_REVIEW;
+  const showHandbook =
+    flowState === STATES.REFERENCE_CHECK ||
+    flowState === STATES.DECISION_REVIEW;
 
   // Start the shift timer on mount and stop it when the page unmounts.
   useEffect(() => {
@@ -91,6 +97,7 @@ export function EmergencyRoom({
   };
 
   const loadPatient = () => {
+    if (!fsm.can(EVENTS.RESOLVE)) return; // e.g. the handbook is open
     send(EVENTS.RESOLVE);
     send(EVENTS.NEXT_PATIENT);
     setPatientIndex(patientIndex + 1);

@@ -1,5 +1,4 @@
 // seeded patient generator
-import { isValidPatientId } from "./regex.js";
 
 const FIRST_NAMES = [
   "Dean",
@@ -164,26 +163,37 @@ function forcedPatients(rulebook, rng, count) {
   return forced;
 }
 
-// a batch of patients for one day with unique IDs
+// a batch of patients for one day. Every patient has a different ID and a
+// different set of symptoms, so no two patients of the same day look alike.
+// (a day can only hold as many patients as it has different symptom sets)
 export function generatePatients(rulebook, seed, count, options = {}) {
   if (!Number.isInteger(count) || count < 0) {
     throw new Error(`count must be a non-negative integer, got ${count}`);
   }
   const rng = createRng(`${seed}:day${rulebook.day}`);
   const usedIds = new Set();
+  const usedSymptoms = new Set();
   const patients = [];
   const symptomKey = (patient) => [...patient.symptoms].sort().join("+");
   const seenSymptoms = new Set();
   const forced = forcedPatients(rulebook, rng, count);
+  // the symptoms of forced patients are reserved: random patients never take them
+  const reserved = new Set();
+  for (const symptoms of forced.values()) {
+    const key = symptomKey({ symptoms });
+    if (reserved.has(key)) {
+      throw new Error(`Two forced patients have the same symptoms: ${key}`);
+    }
+    reserved.add(key);
+  }
   let attempts = 0;
 
   while (patients.length < count) {
     if (++attempts > count * 1000 + 1000) {
       throw new Error(
-        "Could not generate enough varied patients for this rulebook",
+        "Could not generate enough patients with different symptoms for this rulebook",
       );
     }
-    const previous = patients[patients.length - 1];
     let patient = generatePatient(rulebook, rng, {
       ...options,
       seen: seenSymptoms,
@@ -192,27 +202,14 @@ export function generatePatients(rulebook, seed, count, options = {}) {
     // answer depends only on the rule being tested
     const wanted = forced.get(patients.length);
     if (wanted) {
-      if (
-        previous &&
-        symptomKey(previous) === symptomKey({ symptoms: wanted })
-      ) {
-        // the previous patient already has these symptoms: just make sure its
-        // ID is valid, otherwise a bad ID would hide the rule being tested
-        if (!isValidPatientId(previous.id)) {
-          let id;
-          do id = validId(rng);
-          while (usedIds.has(id));
-          previous.id = id;
-          usedIds.add(id);
-        }
-      } else {
-        patient = { ...patient, id: validId(rng), symptoms: wanted };
-      }
+      patient = { ...patient, id: validId(rng), symptoms: wanted };
     }
+    const key = symptomKey(patient);
     if (usedIds.has(patient.id)) continue;
-    // never the same symptoms as the previous patient
-    if (previous && symptomKey(previous) === symptomKey(patient)) continue;
+    // never the same symptoms as another patient of the day
+    if (usedSymptoms.has(key) || (!wanted && reserved.has(key))) continue;
     usedIds.add(patient.id);
+    usedSymptoms.add(key);
     patient.symptoms.forEach((symptom) => seenSymptoms.add(symptom));
     patients.push(patient);
   }

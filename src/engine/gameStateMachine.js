@@ -7,6 +7,7 @@ export const STATES = Object.freeze({
   INSPECTING: "INSPECTING",
   REFERENCE_CHECK: "REFERENCE_CHECK",
   DECISION_MADE: "DECISION_MADE",
+  DECISION_REVIEW: "DECISION_REVIEW", // handbook open while reading the feedback
   PATIENT_EXIT: "PATIENT_EXIT",
   SHIFT_OVER: "SHIFT_OVER",
 });
@@ -37,6 +38,11 @@ export const TRANSITIONS = Object.freeze({
   [STATES.REFERENCE_CHECK]: DESK,
   [STATES.DECISION_MADE]: {
     [EVENTS.RESOLVE]: STATES.PATIENT_EXIT,
+    [EVENTS.OPEN_HANDBOOK]: STATES.DECISION_REVIEW,
+  },
+  // the decision is already made: the player may only look things up and go back
+  [STATES.DECISION_REVIEW]: {
+    [EVENTS.OPEN_DOCUMENTS]: STATES.DECISION_MADE,
   },
   [STATES.PATIENT_EXIT]: {
     [EVENTS.NEXT_PATIENT]: STATES.PATIENT_ARRIVED,
