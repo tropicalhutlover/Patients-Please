@@ -34,7 +34,7 @@ export function PatientDocument({ patient }) {
                 key={s}
                 className="px-2 py-1 bg-game-bg border border-game-ink text-xs"
               >
-                {s}
+                {s.replaceAll("_", " ")}
               </span>
             ))}
           </div>

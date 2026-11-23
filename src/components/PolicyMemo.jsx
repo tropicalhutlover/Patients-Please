@@ -1,7 +1,7 @@
-// PolicyMemo: bulletin-board memo with the hospital's current policy changes,
-// and the policies that ended today (their rule is back to normal).
-// Shown on the daily rules screen and in the medical handbook.
-import { DEPT_LABELS } from "../lib/departments.js";
+// PolicyMemo: bulletin-board memo with the policies that start today, and the
+// policies that ended today (their rule is back to normal).
+// It never names the department: the player works that out from the description.
+const formatSymptom = (symptom) => symptom.replaceAll("_", " ");
 
 export function PolicyMemo({ changes = [], lifted = [] }) {
   if (changes.length === 0 && lifted.length === 0) return null;
@@ -14,7 +14,7 @@ export function PolicyMemo({ changes = [], lifted = [] }) {
           {changes.map((change) => (
             <div key={change.all.join("+")}>
               <p className="font-mono font-bold text-sm">
-                {change.all.join(" + ")} now goes to {DEPT_LABELS[change.now]}
+                {change.all.map(formatSymptom).join(" + ")}
               </p>
               {change.memo && <p className="text-xs mt-1">{change.memo}</p>}
             </div>
@@ -27,7 +27,7 @@ export function PolicyMemo({ changes = [], lifted = [] }) {
           {lifted.map((policy) => (
             <div key={policy.all.join("+")}>
               <p className="font-mono font-bold text-sm">
-                {policy.all.join(" + ")} is back to standard handling
+                {policy.all.map(formatSymptom).join(" + ")}
               </p>
               {policy.memo && <p className="text-xs mt-1">{policy.memo}</p>}
             </div>

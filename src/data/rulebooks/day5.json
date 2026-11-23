@@ -27,22 +27,22 @@
     {
       "all": ["HEADACHE", "FEVER", "RASH"],
       "result": "EMERGENCY",
-      "note": "Headache with fever and rash may be meningitis and needs immediate care."
+      "note": "Headache with fever and rash may be meningitis, is life-threatening, and needs treatment right now."
     },
     {
       "all": ["CHEST_PAIN", "BREATHLESSNESS"],
       "result": "EMERGENCY",
-      "note": "Chest pain with breathlessness may be a heart attack and needs immediate care."
+      "note": "Chest pain with breathlessness may be a heart attack, is life-threatening, and needs treatment right now."
     },
     {
       "all": ["UNCONSCIOUS"],
       "result": "EMERGENCY",
-      "note": "Unconscious patients need immediate care."
+      "note": "Unconsciousness is life-threatening and needs treatment right now."
     },
     {
       "all": ["BREATHLESSNESS", "FEVER", "COUGH"],
       "result": "EMERGENCY",
-      "note": "Severe respiratory illness: breathlessness with fever and cough needs immediate care."
+      "note": "Severe respiratory illness with breathlessness, fever and cough is life-threatening and needs treatment right now."
     },
     {
       "all": ["FEVER", "RASH"],
@@ -77,12 +77,12 @@
     {
       "all": ["HEADACHE", "VOMITING"],
       "result": "URGENT",
-      "note": "Headache with vomiting needs prompt attention today."
+      "note": "Headache with vomiting is not necessarily life-threatening, but needs treatment today."
     },
     {
       "all": ["CHEST_PAIN"],
       "result": "URGENT",
-      "note": "Chest pain needs prompt attention today."
+      "note": "Chest pain is not necessarily life-threatening, but needs treatment today."
     },
     {
       "all": ["FRACTURE", "HEADACHE"],
@@ -97,23 +97,26 @@
     {
       "all": ["BREATHLESSNESS"],
       "result": "URGENT",
-      "note": "Difficulty breathing needs prompt attention today."
+      "note": "Difficulty breathing is not necessarily life-threatening, but needs treatment today."
     }
   ],
   "policyChanges": [
     {
       "all": ["BREATHLESSNESS", "FEVER", "COUGH"],
       "now": "EMERGENCY",
+      "since": 5,
       "memo": "A severe respiratory illness is spreading. Patients with breathlessness, fever and cough now need immediate emergency care."
     },
     {
       "all": ["VOMITING", "FEVER"],
       "now": "QUARANTINE",
+      "since": 5,
       "memo": "A stomach virus is spreading through the wards. Isolate every patient with vomiting and fever."
     },
     {
       "all": ["FRACTURE"],
       "now": "INPATIENT",
+      "since": 5,
       "memo": "The orthopedic ward has opened. Patients with a fracture are now admitted for treatment."
     }
   ],

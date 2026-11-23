@@ -24,7 +24,7 @@
     {
       "all": ["UNCONSCIOUS"],
       "result": "EMERGENCY",
-      "note": "Unconscious patients need immediate care."
+      "note": "Unconsciousness is life-threatening and needs treatment right now."
     },
     {
       "all": ["FEVER", "RASH"],
@@ -39,7 +39,7 @@
     {
       "all": ["FEVER", "COUGH"],
       "result": "URGENT",
-      "note": "Flu-season protocol: fever with cough needs prompt attention today."
+      "note": "Fever with cough is not life-threatening, but needs treatment today."
     },
     {
       "all": ["SORE_THROAT", "FEVER"],
@@ -54,23 +54,25 @@
     {
       "all": ["CHEST_PAIN"],
       "result": "URGENT",
-      "note": "Chest pain needs prompt attention today."
+      "note": "Chest pain is not necessarily life-threatening, but needs treatment today."
     },
     {
       "all": ["FRACTURE"],
       "result": "URGENT",
-      "note": "Fractures need prompt attention today."
+      "note": "A fracture is not life-threatening, but needs treatment today."
     }
   ],
   "policyChanges": [
     {
       "all": ["FEVER", "COUGH"],
       "now": "URGENT",
+      "since": 2,
       "memo": "Flu season has started. Patients with fever and cough should now be seen the same day instead of being admitted."
     },
     {
       "all": ["CHEST_PAIN", "COUGH"],
       "now": "QUARANTINE",
+      "since": 3,
       "memo": "A cluster of pneumonia-like cases has been reported. Isolate every patient with chest pain and a cough until further notice."
     }
   ]

@@ -27,17 +27,17 @@
     {
       "all": ["HEADACHE", "FEVER", "RASH"],
       "result": "EMERGENCY",
-      "note": "Headache with fever and rash may be meningitis and needs immediate care."
+      "note": "Headache with fever and rash may be meningitis, is life-threatening, and needs treatment right now."
     },
     {
       "all": ["CHEST_PAIN", "BREATHLESSNESS"],
       "result": "EMERGENCY",
-      "note": "Chest pain with breathlessness may be a heart attack and needs immediate care."
+      "note": "Chest pain with breathlessness may be a heart attack, is life-threatening, and needs treatment right now."
     },
     {
       "all": ["UNCONSCIOUS"],
       "result": "EMERGENCY",
-      "note": "Unconscious patients need immediate care."
+      "note": "Unconsciousness is life-threatening and needs treatment right now."
     },
     {
       "all": ["BREATHLESSNESS", "FEVER", "COUGH"],
@@ -57,7 +57,7 @@
     {
       "all": ["FEVER", "COUGH"],
       "result": "URGENT",
-      "note": "Flu-season protocol: fever with cough needs prompt attention today."
+      "note": "Fever with cough is not life-threatening, but needs treatment today."
     },
     {
       "all": ["VOMITING", "FEVER"],
@@ -77,12 +77,12 @@
     {
       "all": ["HEADACHE", "VOMITING"],
       "result": "URGENT",
-      "note": "Headache with vomiting needs prompt attention today."
+      "note": "Headache with vomiting is not necessarily life-threatening, but needs treatment today."
     },
     {
       "all": ["CHEST_PAIN"],
       "result": "URGENT",
-      "note": "Chest pain needs prompt attention today."
+      "note": "Chest pain is not necessarily life-threatening, but needs treatment today."
     },
     {
       "all": ["FRACTURE", "HEADACHE"],
@@ -92,12 +92,12 @@
     {
       "all": ["FRACTURE"],
       "result": "URGENT",
-      "note": "Fractures need prompt attention today."
+      "note": "A fracture is not life-threatening, but needs treatment today."
     },
     {
       "all": ["BREATHLESSNESS"],
       "result": "URGENT",
-      "note": "Difficulty breathing needs prompt attention today."
+      "note": "Difficulty breathing is not necessarily life-threatening, but needs treatment today."
     }
   ],
   "scriptedPatients": [
@@ -120,11 +120,13 @@
     {
       "all": ["FEVER", "COUGH"],
       "now": "URGENT",
+      "since": 2,
       "memo": "Flu season has started. Patients with fever and cough should now be seen the same day instead of being admitted."
     },
     {
       "all": ["CHEST_PAIN", "COUGH"],
       "now": "QUARANTINE",
+      "since": 3,
       "memo": "A cluster of pneumonia-like cases has been reported. Isolate every patient with chest pain and a cough until further notice."
     }
   ]

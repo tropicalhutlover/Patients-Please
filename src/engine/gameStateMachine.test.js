@@ -80,11 +80,12 @@ describe("GameStateMachine: illegal moves", () => {
     );
   });
 
-  test("cannot open the handbook after the decision is made", () => {
+  test("can open and close the handbook after the decision is made", () => {
     const fsm = new GameStateMachine();
     fsm.send(NEXT_PATIENT);
     fsm.send(STAMP);
-    expect(() => fsm.send(OPEN_HANDBOOK)).toThrow(/Illegal event/);
+    expect(fsm.send(OPEN_HANDBOOK)).toBe(STATES.DECISION_REVIEW);
+    expect(fsm.send(OPEN_DOCUMENTS)).toBe(STATES.DECISION_MADE);
   });
 
   test("cannot stamp twice for the same patient", () => {

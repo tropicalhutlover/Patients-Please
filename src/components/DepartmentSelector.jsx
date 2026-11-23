@@ -18,9 +18,7 @@ export function DepartmentSelector({ day, selected, onSelect, correctDept }) {
           const isCorrect = correctDept === dept;
           const colorClass = isCorrect
             ? "bg-emerald-100 border-emerald-700 text-emerald-900"
-            : isSelected
-              ? "bg-game-accent text-game-ink"
-              : "bg-game-surface text-game-ink hover:brightness-95";
+            : "bg-game-orange text-game-ink hover:brightness-95";
 
           return (
             <button
@@ -28,9 +26,13 @@ export function DepartmentSelector({ day, selected, onSelect, correctDept }) {
               type="button"
               onClick={() => onSelect(dept)}
               aria-pressed={isSelected}
-              className={`px-4 py-3 text-sm font-medium transition border-2 border-game-ink ${colorClass}`}
+              className="p-0 bg-transparent border-0 text-game-ink"
             >
-              {DEPT_LABELS[dept]}
+              <span
+                className={`block w-full px-3 py-2 text-sm font-medium transition border-2 border-game-ink rounded-md ${colorClass}`}
+              >
+                {DEPT_LABELS[dept]}
+              </span>
             </button>
           );
         })}
