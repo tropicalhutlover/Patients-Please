@@ -32,13 +32,14 @@
 
       .scene {
         --table-line: 70.8%;
+        --hospital-background-image: none;
         position: relative;
         width: 100%;
         min-height: 100vh;
         overflow: hidden;
         isolation: isolate;
         background-color: #3a9598;
-        background-image: url("/entrance-demo/ppbg.png");
+        background-image: var(--hospital-background-image);
         background-position: center;
         background-repeat: no-repeat;
         background-size: 100% 100%;
@@ -49,7 +50,7 @@
         z-index: 2;
         inset: 0;
         clip-path: inset(var(--table-line) 0 0);
-        background-image: url("/entrance-demo/ppbg.png");
+        background-image: var(--hospital-background-image);
         background-position: center;
         background-repeat: no-repeat;
         background-size: 100% 100%;
@@ -61,7 +62,11 @@
         position: absolute;
         z-index: -1;
         inset: 0;
-        background: linear-gradient(180deg, rgb(9 20 34 / 20%), transparent 34%);
+        background: linear-gradient(
+          180deg,
+          rgb(9 20 34 / 20%),
+          transparent 34%
+        );
         content: "";
         pointer-events: none;
       }
@@ -82,7 +87,10 @@
         display: grid;
         gap: 5px;
         color: #e8ffff;
-        text-shadow: 0 2px 0 #174451, 2px 0 0 #174451, -2px 0 0 #174451;
+        text-shadow:
+          0 2px 0 #174451,
+          2px 0 0 #174451,
+          -2px 0 0 #174451;
       }
 
       .brand strong {
@@ -121,6 +129,8 @@
       }
 
       .character {
+        --sprite-image: none;
+        --sprite-offset-y: 6.25%;
         --sprite-size: max(144px, 30vw, 54vh);
         position: absolute;
         z-index: 1;
@@ -133,10 +143,42 @@
         image-rendering: pixelated;
       }
 
+      .character[data-character="Detective"] {
+        --sprite-offset-y: 12.5%;
+      }
+
+      .character[data-character="Girl2"] {
+        --sprite-offset-y: 12.5%;
+      }
+
+      .character[data-character="Glasses"] {
+        --sprite-offset-y: 12.5%;
+      }
+
+      .character[data-character="old_man"] {
+        --sprite-offset-y: 12.5%;
+      }
+
+      .character[data-character="old_man2"] {
+        --sprite-offset-y: 12.5%;
+      }
+
+      .character[data-character="Punk"] {
+        --sprite-offset-y: 12.5%;
+      }
+
+      .character[data-character="Viking"] {
+        --sprite-offset-y: 12.5%;
+      }
+
+      .character[data-character="Lumberjack"] {
+        --sprite-offset-y: 0%;
+      }
+
       .sprite {
         width: 100%;
         height: 100%;
-        background-image: url("/entrance-demo/patient-sprite.png");
+        background-image: var(--sprite-image);
         background-position: 0 0;
         background-repeat: no-repeat;
         background-size: 200% 100%;
@@ -149,12 +191,12 @@
 
       .character.is-entering .sprite {
         animation: walking-bob 420ms steps(2, end) infinite;
-        transform: scaleX(-1);
+        transform: translateY(var(--sprite-offset-y)) scaleX(-1);
       }
 
       .character.is-front .sprite {
         background-position: 100% 0;
-        transform: none;
+        transform: translateY(var(--sprite-offset-y));
       }
 
       @keyframes enter-scene {
@@ -210,25 +252,14 @@
         </div>
         <button class="replay" type="button">↻ REPLAY ENTRANCE</button>
       </header>
-      <div class="character is-entering" aria-hidden="true">
+      <div
+        class="character is-entering"
+        data-character="Wizard1"
+        aria-hidden="true"
+      >
         <div class="sprite"></div>
       </div>
     </main>
-    <script>
-      const character = document.querySelector(".character");
-      const replayButton = document.querySelector(".replay");
-
-      character.addEventListener("animationend", (event) => {
-        if (event.animationName !== "enter-scene") return;
-        character.classList.remove("is-entering");
-        character.classList.add("is-front");
-      });
-
-      replayButton.addEventListener("click", () => {
-        character.classList.remove("is-entering", "is-front");
-        void character.offsetWidth;
-        character.classList.add("is-entering");
-      });
-    </script>
+    <script type="module" src="/src/entranceDemo.js"></script>
   </body>
 </html>
