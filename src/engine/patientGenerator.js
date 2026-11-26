@@ -1,5 +1,19 @@
 // seeded patient generator
 
+const PORTRAIT_MODULES = import.meta.glob("../assets/portraits/*.png", {
+  eager: true,
+  import: "default",
+});
+
+export const PATIENT_PORTRAITS = Object.entries(PORTRAIT_MODULES)
+  .map(([path, src]) => {
+    const file = path.split(/[\\/]/).pop() || path;
+    const id = file.replace(/\.png$/i, "");
+    return { id, src, alt: `Portrait of ${id.replaceAll("_", " ")}` };
+  })
+  .filter((portrait) => portrait.id !== "FinalCombo")
+  .sort((a, b) => a.id.localeCompare(b.id));
+
 const FIRST_NAMES = [
   "Dean",
   "Percy",
@@ -135,6 +149,7 @@ export function generatePatient(
     age: int(rng, 0, 95),
     sex: pick(rng, ["M", "F"]),
     symptoms: pickSymptoms(rulebook, rng, ruleBias, seen),
+    portrait: pick(rng, PATIENT_PORTRAITS),
   };
 }
 
