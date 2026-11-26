@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="A temporary Patients Please character entrance animation demo."
+    />
+    <title>Patient Entrance Demo</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: "Courier New", monospace;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        overflow: hidden;
+        background: #102b35;
+      }
+
+      .scene {
+        --table-line: 70.8%;
+        position: relative;
+        width: 100%;
+        min-height: 100vh;
+        overflow: hidden;
+        isolation: isolate;
+        background-color: #3a9598;
+        background-image: url("/entrance-demo/ppbg.png");
+        background-position: center;
+        background-repeat: no-repeat;
+        background-size: 100% 100%;
+      }
+
+      .scene::before {
+        position: absolute;
+        z-index: 2;
+        inset: 0;
+        clip-path: inset(var(--table-line) 0 0);
+        background-image: url("/entrance-demo/ppbg.png");
+        background-position: center;
+        background-repeat: no-repeat;
+        background-size: 100% 100%;
+        content: "";
+        pointer-events: none;
+      }
+
+      .scene::after {
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        background: linear-gradient(180deg, rgb(9 20 34 / 20%), transparent 34%);
+        content: "";
+        pointer-events: none;
+      }
+
+      .topbar {
+        position: absolute;
+        z-index: 3;
+        top: clamp(18px, 4vw, 34px);
+        right: clamp(18px, 4vw, 38px);
+        left: clamp(18px, 4vw, 38px);
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .brand {
+        display: grid;
+        gap: 5px;
+        color: #e8ffff;
+        text-shadow: 0 2px 0 #174451, 2px 0 0 #174451, -2px 0 0 #174451;
+      }
+
+      .brand strong {
+        font-size: clamp(13px, 2vw, 17px);
+        letter-spacing: 0.13em;
+      }
+
+      .brand span {
+        color: #c9f8ef;
+        font-size: 10px;
+        letter-spacing: 0.15em;
+      }
+
+      .replay {
+        padding: 11px 14px;
+        border: 2px solid #e8ffff;
+        border-radius: 0;
+        box-shadow: 3px 3px 0 #174451;
+        background: #246d7a;
+        color: #fff;
+        cursor: pointer;
+        font: inherit;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        white-space: nowrap;
+      }
+
+      .replay:hover {
+        background: #318b91;
+      }
+
+      .replay:focus-visible {
+        outline: 3px solid #ffe27a;
+        outline-offset: 4px;
+      }
+
+      .character {
+        --sprite-size: max(144px, 30vw, 54vh);
+        position: absolute;
+        z-index: 1;
+        bottom: calc(100% - var(--table-line));
+        left: 22%;
+        width: var(--sprite-size);
+        height: var(--sprite-size);
+        transform: translateX(-50%);
+        transform-origin: bottom center;
+        image-rendering: pixelated;
+      }
+
+      .sprite {
+        width: 100%;
+        height: 100%;
+        background-image: url("/entrance-demo/patient-sprite.png");
+        background-position: 0 0;
+        background-repeat: no-repeat;
+        background-size: 200% 100%;
+        image-rendering: pixelated;
+      }
+
+      .character.is-entering {
+        animation: enter-scene 3.6s cubic-bezier(0.28, 0.62, 0.34, 1) both;
+      }
+
+      .character.is-entering .sprite {
+        animation: walking-bob 420ms steps(2, end) infinite;
+        transform: scaleX(-1);
+      }
+
+      .character.is-front .sprite {
+        background-position: 100% 0;
+        transform: none;
+      }
+
+      @keyframes enter-scene {
+        0% {
+          transform: translateX(calc(50vw + var(--sprite-size)));
+        }
+
+        82%,
+        100% {
+          transform: translateX(-50%);
+        }
+      }
+
+      @keyframes walking-bob {
+        0%,
+        100% {
+          translate: 0 0;
+        }
+
+        50% {
+          translate: 0 -1px;
+        }
+      }
+
+      @media (max-width: 520px) {
+        .scene {
+          background-position: center;
+        }
+
+        .replay {
+          padding: 9px 10px;
+          font-size: 10px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .character.is-entering {
+          animation-duration: 1ms;
+        }
+
+        .character.is-entering .sprite {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scene" aria-label="Patient entrance animation demo">
+      <header class="topbar">
+        <div class="brand">
+          <strong>PATIENTS, PLEASE!</strong>
+          <span>ADMISSIONS // ARRIVAL TEST</span>
+        </div>
+        <button class="replay" type="button">↻ REPLAY ENTRANCE</button>
+      </header>
+      <div class="character is-entering" aria-hidden="true">
+        <div class="sprite"></div>
+      </div>
+    </main>
+    <script>
+      const character = document.querySelector(".character");
+      const replayButton = document.querySelector(".replay");
+
+      character.addEventListener("animationend", (event) => {
+        if (event.animationName !== "enter-scene") return;
+        character.classList.remove("is-entering");
+        character.classList.add("is-front");
+      });
+
+      replayButton.addEventListener("click", () => {
+        character.classList.remove("is-entering", "is-front");
+        void character.offsetWidth;
+        character.classList.add("is-entering");
+      });
+    </script>
+  </body>
+</html>
