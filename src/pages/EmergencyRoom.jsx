@@ -1,11 +1,10 @@
-// EmergencyRoom: primary gameplay page for patient inspection and decisions
-// Owns the current patient, decision state, handbook overlay, and shift timer display
+// EmergencyRoom: primary gameplay page for patient inspection and decisions.
+// Owns the current patient, in-screen tabs, decision state, and shift timer.
 import { useState, useEffect, useRef } from "react";
 import { PatientDocument } from "../components/PatientDocument.jsx";
 import { DepartmentSelector } from "../components/DepartmentSelector.jsx";
 import { StampDecision } from "../components/StampDecision.jsx";
 import { MedicalHandbook } from "../components/MedicalHandbook.jsx";
-import { CancelShiftDialog } from "../components/CancelShiftDialog.jsx";
 import { GameButton } from "../components/ui/GameButton.jsx";
 import { validatePatientDecision } from "../services/validationService.js";
 import { generatePatients } from "../engine/patientGenerator.js";
@@ -16,8 +15,6 @@ import {
 } from "../engine/gameStateMachine.js";
 import { getRunSeed } from "../lib/seed.js";
 import { getRulebook } from "../data/rulebooks/index.js";
-import { PAGE_CLASS } from "../lib/theme.js";
-import { ProgressBar } from "pixel-retroui";
 import { PatientEntrance } from "../components/PatientEntrance.jsx";
 
 // One queue per shift: a single seed, unique patient IDs, and more patients than a shift can use
@@ -40,19 +37,21 @@ export function EmergencyRoom({
   onShiftComplete,
   onCancelShift,
 }) {
+  const quota = getRulebook(day).quota;
   const [queue] = useState(() => createQueue(day));
   const [patientIndex, setPatientIndex] = useState(1);
   const patient = queue[patientIndex - 1];
   const [entranceComplete, setEntranceComplete] = useState(false);
+  const [entranceRun, setEntranceRun] = useState(0);
   const [activeTab, setActiveTab] = useState("patients");
+  const [isPaused, setIsPaused] = useState(false);
   // Game-flow FSM: the first patient arrives as soon as the desk opens.
-  const [fsm] = useState(() => {
+  const [fsm, setFsm] = useState(() => {
     const machine = new GameStateMachine();
     machine.send(EVENTS.NEXT_PATIENT);
     return machine;
   });
   const [flowState, setFlowState] = useState(fsm.state);
-  const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
   const [chosenDept, setChosenDept] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [timeUp, setTimeUp] = useState(false);
@@ -129,15 +128,7 @@ export function EmergencyRoom({
     if (onShiftComplete) onShiftComplete(day);
   };
 
-  // Cancel confirmation: pause the timer while asking (FR-018).
-  const handleOpenCancel = () => {
-    setCancelConfirmOpen(true);
-    if (shiftService) shiftService.stopTimer();
-  };
-
-  const handleContinueShift = () => {
-    setCancelConfirmOpen(false);
-    setActiveTab("patients");
+  const resumeShiftTimer = () => {
     if (shiftService && !timeUp) {
       shiftService.resumeTimer(
         (remaining) => setTimeRemaining(remaining),
@@ -146,13 +137,46 @@ export function EmergencyRoom({
     }
   };
 
-  const handleConfirmCancel = () => {
-    setCancelConfirmOpen(false);
+  const handlePauseGame = () => {
+    if (shiftService) shiftService.stopTimer();
+    setIsPaused(true);
+  };
+
+  const handleResumeGame = () => {
+    setIsPaused(false);
+    resumeShiftTimer();
+  };
+
+  const handleRestartGame = () => {
+    const machine = new GameStateMachine();
+    machine.send(EVENTS.NEXT_PATIENT);
+    setFsm(machine);
+    setFlowState(machine.state);
+    setPatientIndex(1);
+    setChosenDept(null);
+    setFeedback(null);
+    setTimeUp(false);
+    if (shiftService) {
+      shiftService.reset(quota);
+      setStats(shiftService.getStats());
+      setTimeRemaining(shiftService.getTimeRemaining());
+    } else {
+      setStats(null);
+      setTimeRemaining(0);
+    }
+    setEntranceRun((run) => run + 1);
+    setEntranceComplete(false);
+    setActiveTab("patients");
+    shiftEndedRef.current = false;
+  };
+
+  const handleQuitGame = () => {
     if (onCancelShift) onCancelShift();
   };
 
   const handlePatientsTab = () => {
     if (showHandbook) send(EVENTS.OPEN_DOCUMENTS);
+    if (activeTab === "settings") resumeShiftTimer();
     setActiveTab("patients");
   };
 
@@ -161,34 +185,27 @@ export function EmergencyRoom({
       send(EVENTS.OPEN_DOCUMENTS);
       setActiveTab("patients");
     } else if (fsm.can(EVENTS.OPEN_HANDBOOK)) {
+      if (activeTab === "settings") resumeShiftTimer();
       send(EVENTS.OPEN_HANDBOOK);
       setActiveTab("handbook");
     }
   };
 
   const handleSettingsTab = () => {
+    if (activeTab === "settings") return;
     if (showHandbook) send(EVENTS.OPEN_DOCUMENTS);
     setActiveTab("settings");
-    handleOpenCancel();
   };
 
-  const quota = getRulebook(day).quota;
   const processed = stats ? stats.patientsProcessed : 0;
   const quotaMet = stats ? stats.quotaMet : false;
   const showControls = !decisionMade && !timeUp;
   const summaryReady = timeUp || (decisionMade && quotaMet);
 
-  // Shift progress as a percentage of time remaining (100% at start, 0% at end).
-  const SHIFT_TOTAL_SECONDS = 180;
-  const shiftProgress =
-    timeRemaining > 0
-      ? Math.round((timeRemaining / SHIFT_TOTAL_SECONDS) * 100)
-      : 0;
-
   return (
     <div className={`emergency-room-screen${entranceComplete ? " is-playing" : ""}`}>
       <PatientEntrance
-        key={patient.id}
+        key={`${patient.id}:${entranceRun}`}
         patient={patient}
         onComplete={() => setEntranceComplete(true)}
         isSplit={entranceComplete}
@@ -196,17 +213,14 @@ export function EmergencyRoom({
       {entranceComplete && (
         <section className="emergency-room-gameplay-panel">
           <div className="computer-screen">
-            <nav
-              className="computer-browser-tabs"
-              aria-label="Workstation tabs"
-            >
+            <nav className="computer-browser-tabs" aria-label="Workstation tabs">
               <button
                 type="button"
                 className={`computer-browser-tab${activeTab === "patients" ? " is-active" : ""}`}
                 aria-current={activeTab === "patients" ? "page" : undefined}
                 onClick={handlePatientsTab}
               >
-                Patients
+                Patients Tab
               </button>
               <button
                 type="button"
@@ -214,7 +228,7 @@ export function EmergencyRoom({
                 aria-current={activeTab === "handbook" ? "page" : undefined}
                 onClick={handleHandbookTab}
               >
-                Handbook
+                Handbook Tab
               </button>
               <button
                 type="button"
@@ -222,112 +236,156 @@ export function EmergencyRoom({
                 aria-current={activeTab === "settings" ? "page" : undefined}
                 onClick={handleSettingsTab}
               >
-                Settings
+                Settings Tab
               </button>
             </nav>
             <div className="computer-browser-page">
-              <div className={`${PAGE_CLASS} p-4 sm:p-6`}>
-                <div className="max-w-4xl mx-auto">
+              <div className={`gameplay-tab-page ${activeTab}-tab-page`}>
+                <div className="gameplay-tab-content">
                   <header className="mb-6">
                     <h1 className="text-2xl sm:text-3xl font-bold">
                       Triage Desk - Day {day}
                     </h1>
                   </header>
 
-                  <div className="flex flex-wrap gap-x-6 gap-y-2 mb-6 p-3 bg-game-surface border-2 border-game-ink text-sm">
-                    <span>
-                      <span className="font-semibold">Time:</span>{" "}
-                      {formatTime(timeRemaining)}
-                    </span>
-                    <span>
-                      <span className="font-semibold">Processed:</span>{" "}
-                      {processed}
-                    </span>
-                    <span>
-                      <span className="font-semibold">Quota:</span> {processed}{" "}
-                      / {quota}
-                    </span>
-                  </div>
+                  {activeTab === "patients" && (
+                    <>
+                      <div className="flex flex-wrap gap-x-6 gap-y-2 mb-6 p-3 bg-game-surface border-2 border-game-ink text-sm">
+                        <span>
+                          <span className="font-semibold">Time:</span>{" "}
+                          {formatTime(timeRemaining)}
+                        </span>
+                        <span>
+                          <span className="font-semibold">Processed:</span>{" "}
+                          {processed}
+                        </span>
+                        <span>
+                          <span className="font-semibold">Quota:</span>{" "}
+                          {processed} / {quota}
+                        </span>
+                      </div>
 
-                  <div className="mb-6 p-3 bg-game-surface border-2 border-game-ink">
-                    <div className="flex justify-between text-sm mb-1">
-                      <span className="font-semibold">
-                        Shift Time Remaining
-                      </span>
-                      <span className="font-semibold">{shiftProgress}%</span>
-                    </div>
-                    <ProgressBar
-                      size="md"
-                      color="pink"
-                      borderColor="black"
-                      className="w-full"
-                      progress={shiftProgress}
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
-                    <PatientDocument patient={patient} />
-                    <div className="space-y-6">
-                      {showControls && (
-                        <DepartmentSelector
-                          day={day}
-                          selected={chosenDept}
-                          onSelect={setChosenDept}
+                      <div className="gameplay-search mb-6">
+                        <label className="sr-only" htmlFor="patient-search">
+                          Search patients
+                        </label>
+                        <input
+                          id="patient-search"
+                          type="search"
+                          placeholder="SEARCH..."
                         />
-                      )}
-                      {!timeUp && (
-                        <StampDecision
-                          selected={chosenDept}
-                          onStamp={handleStamp}
-                          disabled={!chosenDept}
-                          feedback={feedback}
-                        />
-                      )}
-                    </div>
-                  </div>
+                        <button
+                          type="button"
+                          aria-label="Search patients"
+                          className="gameplay-search-button"
+                        >
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                          >
+                            <circle
+                              cx="10.8"
+                              cy="10.8"
+                              r="6.8"
+                              stroke="currentColor"
+                              strokeWidth="2.5"
+                            />
+                            <path
+                              d="m16 16 5 5"
+                              stroke="currentColor"
+                              strokeWidth="2.5"
+                              strokeLinecap="round"
+                            />
+                          </svg>
+                        </button>
+                      </div>
 
-                  {feedback && !summaryReady && (
-                    <div className="mt-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+                        <PatientDocument patient={patient} />
+                        <div className="space-y-6">
+                          {showControls && (
+                            <DepartmentSelector
+                              day={day}
+                              selected={chosenDept}
+                              onSelect={setChosenDept}
+                            />
+                          )}
+                          {!timeUp && (
+                            <StampDecision
+                              selected={chosenDept}
+                              onStamp={handleStamp}
+                              disabled={!chosenDept}
+                              feedback={feedback}
+                            />
+                          )}
+                        </div>
+                      </div>
+
+                      {feedback && !summaryReady && (
+                        <div className="mt-6">
+                          <GameButton
+                            onClick={handleNextPatient}
+                            className="w-full sm:w-auto"
+                          >
+                            Next Patient
+                          </GameButton>
+                        </div>
+                      )}
+
+                      {summaryReady && (
+                        <div className="mt-6">
+                          <GameButton
+                            onClick={handleViewSummary}
+                            className="w-full sm:w-auto"
+                          >
+                            View Shift Summary
+                          </GameButton>
+                        </div>
+                      )}
+                    </>
+                  )}
+                  {activeTab === "handbook" && (
+                    <MedicalHandbook day={day} inline />
+                  )}
+                  {activeTab === "settings" && (
+                    <div className="settings-tab-actions">
                       <GameButton
-                        onClick={handleNextPatient}
-                        className="w-full sm:w-auto"
+                        onClick={handlePauseGame}
+                        className="w-full max-w-sm px-8 py-3 font-semibold"
                       >
-                        Next Patient
+                        Pause Game
+                      </GameButton>
+                      <GameButton
+                        onClick={handleRestartGame}
+                        className="w-full max-w-sm px-8 py-3 font-semibold"
+                      >
+                        Restart Game
+                      </GameButton>
+                      <GameButton
+                        onClick={handleQuitGame}
+                        className="w-full max-w-sm px-8 py-3 font-semibold"
+                      >
+                        Quit Game
                       </GameButton>
                     </div>
                   )}
-
-                  {summaryReady && (
-                    <div className="mt-6">
-                      <GameButton
-                        onClick={handleViewSummary}
-                        className="w-full sm:w-auto"
-                      >
-                        View Shift Summary
-                      </GameButton>
-                    </div>
-                  )}
-
-                  {showHandbook && (
-                    <MedicalHandbook
-                      day={day}
-                      onClose={() => {
-                        send(EVENTS.OPEN_DOCUMENTS);
-                        setActiveTab("patients");
-                      }}
-                    />
-                  )}
-
-                  <CancelShiftDialog
-                    isOpen={cancelConfirmOpen}
-                    onCancel={handleConfirmCancel}
-                    onContinue={handleContinueShift}
-                  />
                 </div>
               </div>
             </div>
           </div>
         </section>
+      )}
+      {isPaused && (
+        <button
+          type="button"
+          className="game-pause-overlay"
+          onClick={handleResumeGame}
+          aria-label="Game paused. Click anywhere to continue."
+        >
+          <span className="game-pause-title">Game Paused</span>
+          <span className="game-pause-hint">Click anywhere to continue</span>
+        </button>
       )}
     </div>
   );
