@@ -6,6 +6,7 @@ import {
   getDayRules,
 } from "../services/dailyRulesService.js";
 import { DEPT_LABELS } from "../lib/departments.js";
+import "./GameplayPanelDialog.css";
 
 const SYMPTOM_REFERENCE = {
   COUGH: "Respiratory symptom - may indicate infection or irritation.",
@@ -34,9 +35,14 @@ export function MedicalHandbook({ day, onClose }) {
   const twoColumns = info.rules.length >= SPLIT_RULES_AT;
 
   return (
-    <GameDialog isOpen={true} onClose={onClose} title="Medical Handbook">
+    <GameDialog
+      isOpen={true}
+      onClose={onClose}
+      title="Medical Handbook"
+      className="gameplay-panel-dialog"
+    >
       <div
-        className={`space-y-6 max-h-[70vh] overflow-y-auto pr-1 ${twoColumns ? "w-[min(90vw,64rem)]" : ""}`}
+        className={`space-y-6 max-h-[70vh] overflow-y-auto pr-1 ${twoColumns ? "w-full" : ""}`}
       >
         <div className="pb-6">
           <h3 className="text-lg font-semibold mb-6">

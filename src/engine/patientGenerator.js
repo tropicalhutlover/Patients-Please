@@ -1,4 +1,5 @@
 // seeded patient generator
+import { getPatientCharacterId } from "../lib/patientCharacters.js";
 
 const PORTRAIT_MODULES = import.meta.glob("../assets/portraits/*.png", {
   eager: true,
@@ -138,10 +139,19 @@ function pickSymptoms(rulebook, rng, ruleBias, seen = new Set()) {
 export function generatePatient(
   rulebook,
   rng,
-  { badIdRate = 0.2, ruleBias = 0.5, seen } = {},
+  {
+    badIdRate = 0.2,
+    ruleBias = 0.5,
+    seen,
+    excludePortraitCharacter,
+  } = {},
 ) {
   const canHaveBadId = rulebook.availableDepartments.includes("REFERRED");
   const makeBad = canHaveBadId && rng() < badIdRate;
+  const portraitChoices = PATIENT_PORTRAITS.filter(
+    (portrait) =>
+      getPatientCharacterId(portrait.id) !== excludePortraitCharacter,
+  );
 
   return {
     id: makeBad ? pick(rng, BAD_ID_MAKERS)(rng) : validId(rng),
@@ -149,7 +159,7 @@ export function generatePatient(
     age: int(rng, 0, 95),
     sex: pick(rng, ["M", "F"]),
     symptoms: pickSymptoms(rulebook, rng, ruleBias, seen),
-    portrait: pick(rng, PATIENT_PORTRAITS),
+    portrait: pick(rng, portraitChoices),
   };
 }
 
@@ -212,6 +222,10 @@ export function generatePatients(rulebook, seed, count, options = {}) {
     let patient = generatePatient(rulebook, rng, {
       ...options,
       seen: seenSymptoms,
+      excludePortraitCharacter:
+        patients.length > 0
+          ? getPatientCharacterId(patients[patients.length - 1].portrait.id)
+          : undefined,
     });
     // forced patient: exactly the wanted symptoms and a valid ID, so the
     // answer depends only on the rule being tested

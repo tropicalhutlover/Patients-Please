@@ -1,0 +1,222 @@
+.emergency-room-screen.is-playing {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.emergency-room-gameplay-panel {
+  min-width: 0;
+  min-height: 0;
+  height: 100dvh;
+  overflow: hidden;
+  padding: clamp(8px, 1vw, 14px);
+  background: #25272b;
+  overscroll-behavior: contain;
+}
+
+.computer-screen {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 5px solid #111;
+  background: #fff;
+  box-shadow: 0 0 0 2px #4b4d51;
+}
+
+.computer-browser-tabs {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 6px 6px 0;
+  border-bottom: 2px solid #111;
+  background: #292b30;
+}
+
+.computer-browser-tab {
+  display: flex;
+  min-width: 0;
+  height: 36px;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  border: 1px solid #5b5e64;
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  background: #41444a;
+  color: #fff;
+  font-size: clamp(10px, 1vw, 14px);
+  font-weight: 600;
+}
+
+.computer-browser-tab.is-active {
+  height: 42px;
+  border-color: #111;
+  background: #fff;
+  color: #111;
+}
+
+.computer-browser-tab:focus-visible {
+  z-index: 1;
+  outline: 2px solid #f2b84b;
+  outline-offset: -3px;
+}
+
+.computer-browser-page {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.patient-entrance-scene {
+  --table-line: 70.8%;
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: #3a9598;
+  background-image: var(--hospital-background-image);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+.patient-entrance-scene.is-split {
+  position: relative;
+  z-index: auto;
+  inset: auto;
+  grid-column: 1;
+  width: 100%;
+  height: 100dvh;
+}
+
+.patient-entrance-scene::before {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  clip-path: inset(var(--table-line) 0 0);
+  background-image: var(--hospital-background-image);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  content: "";
+  pointer-events: none;
+}
+
+.patient-entrance-character {
+  --sprite-offset-y: 6.25%;
+  --sprite-size: max(144px, 30vw, 54vh);
+  position: absolute;
+  z-index: 1;
+  bottom: calc(100% - var(--table-line));
+  left: 22%;
+  width: var(--sprite-size);
+  height: var(--sprite-size);
+  transform: translateX(-50%);
+  transform-origin: bottom center;
+  image-rendering: pixelated;
+}
+
+.patient-entrance-scene.is-split .patient-entrance-character {
+  --sprite-size: min(max(144px, 30vw, 54vh), 24vw, 48vh);
+  left: 50%;
+}
+
+.patient-entrance-character[data-character="Detective"],
+.patient-entrance-character[data-character="Girl2"],
+.patient-entrance-character[data-character="Glasses"],
+.patient-entrance-character[data-character="old_man"],
+.patient-entrance-character[data-character="old_man2"],
+.patient-entrance-character[data-character="Punk"],
+.patient-entrance-character[data-character="Viking"] {
+  --sprite-offset-y: 12.5%;
+}
+
+.patient-entrance-character[data-character="Lumberjack"] {
+  --sprite-offset-y: 0%;
+}
+
+.patient-entrance-sprite {
+  width: 100%;
+  height: 100%;
+  background-image: var(--sprite-image);
+  background-position: 0 0;
+  background-repeat: no-repeat;
+  background-size: 200% 100%;
+  image-rendering: pixelated;
+}
+
+.patient-entrance-character.is-entering {
+  animation: patient-enter-scene 3.6s cubic-bezier(0.28, 0.62, 0.34, 1) both;
+}
+
+.patient-entrance-character.is-entering .patient-entrance-sprite {
+  animation: patient-walking-bob 420ms steps(2, end) infinite;
+  transform: translateY(var(--sprite-offset-y)) scaleX(-1);
+}
+
+.patient-entrance-character.is-front .patient-entrance-sprite {
+  background-position: 100% 0;
+  transform: translateY(var(--sprite-offset-y));
+}
+
+@keyframes patient-enter-scene {
+  0% {
+    transform: translateX(calc(50vw + var(--sprite-size)));
+  }
+
+  82%,
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes patient-walking-bob {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+
+  50% {
+    translate: 0 -1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .patient-entrance-character.is-entering {
+    animation-duration: 1ms;
+  }
+
+  .patient-entrance-character.is-entering .patient-entrance-sprite {
+    animation: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .emergency-room-screen.is-playing {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 2fr) minmax(0, 3fr);
+  }
+
+  .patient-entrance-scene.is-split {
+    grid-column: 1;
+    grid-row: 1;
+    height: 40dvh;
+  }
+
+  .emergency-room-gameplay-panel {
+    grid-column: 1;
+    grid-row: 2;
+    height: 60dvh;
+  }
+
+  .patient-entrance-scene.is-split .patient-entrance-character {
+    --sprite-size: min(max(96px, 30vw, 54vh), 48vw, 34vh);
+  }
+}

@@ -4,6 +4,7 @@ import {
   PATIENT_PORTRAITS,
   generatePatients,
 } from "./patientGenerator.js";
+import { getPatientCharacterId } from "../lib/patientCharacters.js";
 
 function portraitKey(portrait) {
   if (!portrait) return "";
@@ -43,5 +44,16 @@ describe("patientGenerator portraits", () => {
     const patients = generatePatients(rulebook, "variety-seed", 20);
     const unique = new Set(patients.map((p) => portraitKey(p.portrait)));
     expect(unique.size).toBeGreaterThanOrEqual(5);
+  });
+
+  it("does not repeat the entrance character on adjacent patients", () => {
+    const patients = generatePatients(getRulebook(4), "entrance-seed", 20);
+    const characters = patients.map((patient) =>
+      getPatientCharacterId(patient.portrait.id),
+    );
+
+    for (let index = 1; index < characters.length; index += 1) {
+      expect(characters[index]).not.toBe(characters[index - 1]);
+    }
   });
 });

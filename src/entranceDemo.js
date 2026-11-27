@@ -1,32 +1,10 @@
 import hospitalBackground from "./assets/hospital-bg.png";
+import { PATIENT_CHARACTER_SPRITES } from "./lib/patientCharacters.js";
 
 const entranceSprites = import.meta.glob("./assets/entrance-sprites/*.png", {
   eager: true,
   import: "default",
 });
-
-const spriteFiles = {
-  Boy: "Boy.png",
-  Boy2: "Boy2.png",
-  Detective: "Detective.png",
-  FarmerBoy: "FarmerBoy.png",
-  Girl: "Girl.png",
-  Girl2: "Girl2.png",
-  Glasses: "Glasses.png",
-  Goblin: "Goblin.png",
-  Kid1: "Kid1.png",
-  Kid2: "Kid2.png",
-  Knight: "Knight.png",
-  Lady: "Lady.png",
-  Lady2: "Lady2.png",
-  Lumberjack: "Lumberjack.png",
-  old_man: "old_man.png",
-  old_man2: "old_man2.png",
-  Punk: "Punk.png",
-  Viking: "Viking.png",
-  Wizard1: "Wizard.png",
-  Wizard2: "Wizard.png",
-};
 
 const scene = document.querySelector(".scene");
 if (!scene) {
@@ -43,7 +21,7 @@ if (!character) {
 }
 
 const characterId = character.dataset.character;
-const spriteFile = spriteFiles[characterId];
+const spriteFile = PATIENT_CHARACTER_SPRITES[characterId];
 if (!spriteFile) {
   throw new Error(`No entrance sprite is configured for "${characterId}".`);
 }

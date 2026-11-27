@@ -18,6 +18,7 @@ import { getRunSeed } from "../lib/seed.js";
 import { getRulebook } from "../data/rulebooks/index.js";
 import { PAGE_CLASS } from "../lib/theme.js";
 import { ProgressBar } from "pixel-retroui";
+import { PatientEntrance } from "../components/PatientEntrance.jsx";
 
 // One queue per shift: a single seed, unique patient IDs, and more patients than a shift can use
 function createQueue(day) {
@@ -42,6 +43,8 @@ export function EmergencyRoom({
   const [queue] = useState(() => createQueue(day));
   const [patientIndex, setPatientIndex] = useState(1);
   const patient = queue[patientIndex - 1];
+  const [entranceComplete, setEntranceComplete] = useState(false);
+  const [activeTab, setActiveTab] = useState("patients");
   // Game-flow FSM: the first patient arrives as soon as the desk opens.
   const [fsm] = useState(() => {
     const machine = new GameStateMachine();
@@ -60,6 +63,7 @@ export function EmergencyRoom({
     shiftService ? shiftService.getTimeRemaining() : 0,
   );
   const shiftEndedRef = useRef(false);
+  const timerStartedRef = useRef(false);
 
   // Fire an FSM event only when it is legal right now (ignores stray double-clicks).
   const send = (event) => {
@@ -73,15 +77,20 @@ export function EmergencyRoom({
     flowState === STATES.REFERENCE_CHECK ||
     flowState === STATES.DECISION_REVIEW;
 
-  // Start the shift timer on mount and stop it when the page unmounts.
+  // The shift clock starts only after the patient has reached the desk.
   useEffect(() => {
-    if (!shiftService) return undefined;
-    const stop = shiftService.startTimer(
+    if (!shiftService || !entranceComplete || timeUp) return undefined;
+    const startTimer = timerStartedRef.current
+      ? shiftService.resumeTimer
+      : shiftService.startTimer;
+    const stop = startTimer.call(
+      shiftService,
       (remaining) => setTimeRemaining(remaining),
       () => setTimeUp(true),
     );
+    timerStartedRef.current = true;
     return () => stop();
-  }, [shiftService]);
+  }, [entranceComplete, shiftService, timeUp]);
 
   const handleStamp = (department) => {
     if (!fsm.can(EVENTS.STAMP)) return;
@@ -101,6 +110,7 @@ export function EmergencyRoom({
     send(EVENTS.RESOLVE);
     send(EVENTS.NEXT_PATIENT);
     setPatientIndex(patientIndex + 1);
+    setEntranceComplete(false);
     setChosenDept(null);
     setFeedback(null);
   };
@@ -108,12 +118,6 @@ export function EmergencyRoom({
   const handleNextPatient = () => {
     setFeedback(null);
     loadPatient();
-    if (shiftService && !timeUp) {
-      shiftService.resumeTimer(
-        (remaining) => setTimeRemaining(remaining),
-        () => setTimeUp(true),
-      );
-    }
   };
 
   // The shift summary must open exactly once per shift.
@@ -133,6 +137,7 @@ export function EmergencyRoom({
 
   const handleContinueShift = () => {
     setCancelConfirmOpen(false);
+    setActiveTab("patients");
     if (shiftService && !timeUp) {
       shiftService.resumeTimer(
         (remaining) => setTimeRemaining(remaining),
@@ -144,6 +149,27 @@ export function EmergencyRoom({
   const handleConfirmCancel = () => {
     setCancelConfirmOpen(false);
     if (onCancelShift) onCancelShift();
+  };
+
+  const handlePatientsTab = () => {
+    if (showHandbook) send(EVENTS.OPEN_DOCUMENTS);
+    setActiveTab("patients");
+  };
+
+  const handleHandbookTab = () => {
+    if (showHandbook) {
+      send(EVENTS.OPEN_DOCUMENTS);
+      setActiveTab("patients");
+    } else if (fsm.can(EVENTS.OPEN_HANDBOOK)) {
+      send(EVENTS.OPEN_HANDBOOK);
+      setActiveTab("handbook");
+    }
+  };
+
+  const handleSettingsTab = () => {
+    if (showHandbook) send(EVENTS.OPEN_DOCUMENTS);
+    setActiveTab("settings");
+    handleOpenCancel();
   };
 
   const quota = getRulebook(day).quota;
@@ -160,117 +186,149 @@ export function EmergencyRoom({
       : 0;
 
   return (
-    <div className={`${PAGE_CLASS} p-4 sm:p-6`}>
-      <div className="max-w-4xl mx-auto">
-        <header className="flex flex-wrap justify-between items-start gap-4 mb-6">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold">
-              Triage Desk - Day {day}
-            </h1>
-            <p className="text-sm">Patient {patient.id.split("-")[1]}</p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <GameButton
-              onClick={() => {
-                if (showHandbook) {
-                  send(EVENTS.OPEN_DOCUMENTS);
-                } else if (fsm.can(EVENTS.OPEN_HANDBOOK)) {
-                  send(EVENTS.OPEN_HANDBOOK);
-                }
-              }}
-              className="w-full sm:w-auto"
+    <div className={`emergency-room-screen${entranceComplete ? " is-playing" : ""}`}>
+      <PatientEntrance
+        key={patient.id}
+        patient={patient}
+        onComplete={() => setEntranceComplete(true)}
+        isSplit={entranceComplete}
+      />
+      {entranceComplete && (
+        <section className="emergency-room-gameplay-panel">
+          <div className="computer-screen">
+            <nav
+              className="computer-browser-tabs"
+              aria-label="Workstation tabs"
             >
-              {showHandbook ? "Close Handbook" : "Open Handbook"}
-            </GameButton>
-            <GameButton onClick={handleOpenCancel} className="w-full sm:w-auto">
-              Cancel Game
-            </GameButton>
+              <button
+                type="button"
+                className={`computer-browser-tab${activeTab === "patients" ? " is-active" : ""}`}
+                aria-current={activeTab === "patients" ? "page" : undefined}
+                onClick={handlePatientsTab}
+              >
+                Patients
+              </button>
+              <button
+                type="button"
+                className={`computer-browser-tab${activeTab === "handbook" ? " is-active" : ""}`}
+                aria-current={activeTab === "handbook" ? "page" : undefined}
+                onClick={handleHandbookTab}
+              >
+                Handbook
+              </button>
+              <button
+                type="button"
+                className={`computer-browser-tab${activeTab === "settings" ? " is-active" : ""}`}
+                aria-current={activeTab === "settings" ? "page" : undefined}
+                onClick={handleSettingsTab}
+              >
+                Settings
+              </button>
+            </nav>
+            <div className="computer-browser-page">
+              <div className={`${PAGE_CLASS} p-4 sm:p-6`}>
+                <div className="max-w-4xl mx-auto">
+                  <header className="mb-6">
+                    <h1 className="text-2xl sm:text-3xl font-bold">
+                      Triage Desk - Day {day}
+                    </h1>
+                  </header>
+
+                  <div className="flex flex-wrap gap-x-6 gap-y-2 mb-6 p-3 bg-game-surface border-2 border-game-ink text-sm">
+                    <span>
+                      <span className="font-semibold">Time:</span>{" "}
+                      {formatTime(timeRemaining)}
+                    </span>
+                    <span>
+                      <span className="font-semibold">Processed:</span>{" "}
+                      {processed}
+                    </span>
+                    <span>
+                      <span className="font-semibold">Quota:</span> {processed}{" "}
+                      / {quota}
+                    </span>
+                  </div>
+
+                  <div className="mb-6 p-3 bg-game-surface border-2 border-game-ink">
+                    <div className="flex justify-between text-sm mb-1">
+                      <span className="font-semibold">
+                        Shift Time Remaining
+                      </span>
+                      <span className="font-semibold">{shiftProgress}%</span>
+                    </div>
+                    <ProgressBar
+                      size="md"
+                      color="pink"
+                      borderColor="black"
+                      className="w-full"
+                      progress={shiftProgress}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+                    <PatientDocument patient={patient} />
+                    <div className="space-y-6">
+                      {showControls && (
+                        <DepartmentSelector
+                          day={day}
+                          selected={chosenDept}
+                          onSelect={setChosenDept}
+                        />
+                      )}
+                      {!timeUp && (
+                        <StampDecision
+                          selected={chosenDept}
+                          onStamp={handleStamp}
+                          disabled={!chosenDept}
+                          feedback={feedback}
+                        />
+                      )}
+                    </div>
+                  </div>
+
+                  {feedback && !summaryReady && (
+                    <div className="mt-6">
+                      <GameButton
+                        onClick={handleNextPatient}
+                        className="w-full sm:w-auto"
+                      >
+                        Next Patient
+                      </GameButton>
+                    </div>
+                  )}
+
+                  {summaryReady && (
+                    <div className="mt-6">
+                      <GameButton
+                        onClick={handleViewSummary}
+                        className="w-full sm:w-auto"
+                      >
+                        View Shift Summary
+                      </GameButton>
+                    </div>
+                  )}
+
+                  {showHandbook && (
+                    <MedicalHandbook
+                      day={day}
+                      onClose={() => {
+                        send(EVENTS.OPEN_DOCUMENTS);
+                        setActiveTab("patients");
+                      }}
+                    />
+                  )}
+
+                  <CancelShiftDialog
+                    isOpen={cancelConfirmOpen}
+                    onCancel={handleConfirmCancel}
+                    onContinue={handleContinueShift}
+                  />
+                </div>
+              </div>
+            </div>
           </div>
-        </header>
-
-        <div className="flex flex-wrap gap-x-6 gap-y-2 mb-6 p-3 bg-game-surface border-2 border-game-ink text-sm">
-          <span>
-            <span className="font-semibold">Time:</span>{" "}
-            {formatTime(timeRemaining)}
-          </span>
-          <span>
-            <span className="font-semibold">Processed:</span> {processed}
-          </span>
-          <span>
-            <span className="font-semibold">Quota:</span> {processed} / {quota}
-          </span>
-        </div>
-
-        <div className="mb-6 p-3 bg-game-surface border-2 border-game-ink">
-          <div className="flex justify-between text-sm mb-1">
-            <span className="font-semibold">Shift Time Remaining</span>
-            <span className="font-semibold">{shiftProgress}%</span>
-          </div>
-          <ProgressBar
-            size="md"
-            color="pink"
-            borderColor="black"
-            className="w-full"
-            progress={shiftProgress}
-          />
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
-          <PatientDocument patient={patient} />
-          <div className="space-y-6">
-            {showControls && (
-              <DepartmentSelector
-                day={day}
-                selected={chosenDept}
-                onSelect={setChosenDept}
-              />
-            )}
-            {!timeUp && (
-              <StampDecision
-                selected={chosenDept}
-                onStamp={handleStamp}
-                disabled={!chosenDept}
-                feedback={feedback}
-              />
-            )}
-          </div>
-        </div>
-
-        {feedback && !summaryReady && (
-          <div className="mt-6">
-            <GameButton
-              onClick={handleNextPatient}
-              className="w-full sm:w-auto"
-            >
-              Next Patient
-            </GameButton>
-          </div>
-        )}
-
-        {summaryReady && (
-          <div className="mt-6">
-            <GameButton
-              onClick={handleViewSummary}
-              className="w-full sm:w-auto"
-            >
-              View Shift Summary
-            </GameButton>
-          </div>
-        )}
-
-        {showHandbook && (
-          <MedicalHandbook
-            day={day}
-            onClose={() => send(EVENTS.OPEN_DOCUMENTS)}
-          />
-        )}
-
-        <CancelShiftDialog
-          isOpen={cancelConfirmOpen}
-          onCancel={handleConfirmCancel}
-          onContinue={handleContinueShift}
-        />
-      </div>
+        </section>
+      )}
     </div>
   );
 }

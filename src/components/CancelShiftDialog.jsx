@@ -3,10 +3,16 @@
 // "Continue" choice, so dismissing the dialog never ends the shift.
 import { GameDialog } from "./ui/GameDialog.jsx";
 import { GameButton } from "./ui/GameButton.jsx";
+import "./GameplayPanelDialog.css";
 
 export function CancelShiftDialog({ isOpen, onCancel, onContinue }) {
   return (
-    <GameDialog isOpen={isOpen} onClose={onContinue} title="Cancel Game">
+    <GameDialog
+      isOpen={isOpen}
+      onClose={onContinue}
+      title="Cancel Game"
+      className="gameplay-panel-dialog"
+    >
       <div className="space-y-4">
         <p className="text-center font-semibold">Cancel the game or continue?</p>
         <p className="text-sm text-center">

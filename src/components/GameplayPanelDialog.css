@@ -1,0 +1,15 @@
+.gameplay-panel-dialog {
+  inset: 0 0 0 40%;
+}
+
+.gameplay-panel-dialog > div {
+  width: min(90%, 64rem);
+  max-height: 90%;
+  overflow-y: auto;
+}
+
+@media (max-width: 767px) {
+  .gameplay-panel-dialog {
+    inset: 40dvh 0 0;
+  }
+}

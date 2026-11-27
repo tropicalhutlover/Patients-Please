@@ -3,7 +3,6 @@ import "./index.css";
 import { MainMenu } from "./pages/MainMenu.jsx";
 import { DailyRules } from "./pages/DailyRules.jsx";
 import { EmergencyRoom } from "./pages/EmergencyRoom.jsx";
-import { HandbookPage } from "./pages/HandbookPage.jsx";
 import { ShiftSummary } from "./components/ShiftSummary.jsx";
 import { GameOver } from "./pages/GameOver.jsx";
 import { loadProgress, saveProgress, DEFAULT_PROGRESS } from "./lib/storage.js";
@@ -17,7 +16,6 @@ const VIEWS = {
   EMERGENCY_ROOM: "EMERGENCY_ROOM",
   SHIFT_SUMMARY: "SHIFT_SUMMARY",
   GAME_OVER: "GAME_OVER",
-  HANDBOOK: "HANDBOOK",
 };
 
 export default function App() {
@@ -121,21 +119,9 @@ export default function App() {
             onRestart={handleRestart}
           />
         );
-      case VIEWS.HANDBOOK:
-        return (
-          <HandbookPage
-            day={progress.currentDay}
-            onClose={() => setView(VIEWS.MAIN_MENU)}
-          />
-        );
       case VIEWS.MAIN_MENU:
       default:
-        return (
-          <MainMenu
-            onPlay={handlePlay}
-            onOpenHandbook={() => setView(VIEWS.HANDBOOK)}
-          />
-        );
+        return <MainMenu onPlay={handlePlay} />;
     }
   };
 
