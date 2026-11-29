@@ -1,0 +1,77 @@
+.patient-symptoms-paper {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  overflow: hidden;
+  border: 2px solid #342f25;
+  background-color: #fffdf2;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 7px,
+      rgb(95 126 163 / 18%) 7px 8px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 7px,
+      rgb(205 195 165 / 24%) 7px 8px
+    );
+  clip-path: polygon(
+    4px 0,
+    calc(100% - 4px) 0,
+    calc(100% - 4px) 4px,
+    100% 4px,
+    100% calc(100% - 4px),
+    calc(100% - 4px) calc(100% - 4px),
+    calc(100% - 4px) 100%,
+    4px 100%,
+    4px calc(100% - 4px),
+    0 calc(100% - 4px),
+    0 4px,
+    4px 4px
+  );
+  box-shadow: 4px 4px 0 rgb(0 0 0 / 35%);
+  color: #24211b;
+  font-family: Arial, sans-serif;
+}
+
+.patient-symptoms-paper h2 {
+  margin: 0 0 4px;
+  border-bottom: 1px solid rgb(52 47 37 / 55%);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.patient-symptoms-paper ul {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0 0 0 12px;
+  font-size: 11px;
+  line-height: 1.15;
+  list-style-type: square;
+}
+
+.patient-symptoms-paper li {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  .patient-symptoms-paper {
+    padding: 6px;
+  }
+
+  .patient-symptoms-paper h2 {
+    font-size: 11px;
+  }
+
+  .patient-symptoms-paper ul {
+    gap: 2px;
+    padding-left: 9px;
+    font-size: 10px;
+  }
+}
